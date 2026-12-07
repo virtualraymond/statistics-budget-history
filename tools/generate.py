@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.1.0 12:17"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.1.1 15:50"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 _a = sys.argv[1:]
@@ -505,6 +505,15 @@ content += swatch(CH_X + 130, 476, RED) + tb(CH_X + 146, 470, 90, 20, "sbh_leg_c
 content += swatch(CH_X + 250, 476, GREEN) + tb(CH_X + 266, 470, 400, 20, "sbh_leg_net", 12)
 content += tb(CH_X, 498, 640, 20, "sbh_note", 12)
 content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
+
+if not PROD:   # PROBE v0.1.1 (temporary): can a bound max_height place a point at a data height?
+    _pv = "FixedPointToFloat(Multiply_CFixedPoint(GetPlayer.MakeScope.Var('sbh_r_r_103').GetValue, '(CFixedPoint)%s'))"
+    content += tb(880, 20, 110, 18, "PROBE P1 P2", 11, raw=True)
+    content += ["textbox = {", "\tposition = { 890 40 }", "\tsize = { 12 200 }", "\tmax_height = \"[%s]\"" % (_pv % "0.001"),
+                "\traw_text = \"\"", "\tbackground = { texture = \"%s\" color = %s }" % (WHITE_TEX, GOLD), "}"]
+    content += ["flowcontainer = {", "\tposition = { 930 40 }", "\tdirection = vertical", "\tspacing = 0",
+                "\ttextbox = {", "\t\tsize = { 12 200 }", "\t\tmax_height = \"[%s]\"" % (_pv % "0.0005"), "\t\traw_text = \"\"", "\t}",
+                "\ticon = {", "\t\tsize = { 12 12 }", "\t\ttexture = \"%s\"" % WHITE_TEX, "\t\tcolor = %s" % RED, "\t}", "}"]
 
 window = ["default_popup = {",
           "\tname = \"sbh_window\"",

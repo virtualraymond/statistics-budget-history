@@ -8,7 +8,8 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.2.0 15:50"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.3.0 15:58"
+STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 _a = sys.argv[1:]
@@ -30,6 +31,7 @@ if _a:
 NSLOT = 104          # columns per view / slots per variable family
 PLOT_H = 190         # main chart height (px)
 NET_H = 80           # net strip height (px), zero line in the middle
+CHART_W = 800        # chart width (px); column width = CHART_W / columns drawn, computed in script
 BOM = "﻿"
 D = "[TimeKeeper.GetCurrentDate.GetString]"
 MOD_ID = "raymond.statistics_budget_history"
@@ -72,12 +74,12 @@ def R(kind, i): return "sbh_r_%s_%d" % (kind, i)      # kind r c
 ALL_SLOT_VARS = ([A(k, i) for k in "rcy" for i in range(NSLOT)] + [R(k, i) for k in "rc" for i in range(NSLOT)])
 assert len(ALL_SLOT_VARS) == 520
 META_VARS = ["sbh_a_n", "sbh_a_w", "sbh_a_sr", "sbh_a_sc", "sbh_a_k", "sbh_a_cols", "sbh_a_mx", "sbh_a_nx", "sbh_a_ylast",
-             "sbh_a_ppm", "sbh_r_ppm", "sbh_a_npm", "sbh_r_npm", "sbh_a_yo", "sbh_r_cnt", "sbh_r_mx", "sbh_r_nx", "sbh_wk", "sbh_y0",
+             "sbh_a_colw", "sbh_r_colw", "sbh_a_lr", "sbh_a_lc", "sbh_a_ppm", "sbh_r_ppm", "sbh_a_npm", "sbh_r_npm", "sbh_a_yo", "sbh_r_cnt", "sbh_r_mx", "sbh_r_nx", "sbh_wk", "sbh_y0",
              "sbh_in_r", "sbh_in_c", "sbh_t_ar", "sbh_t_ac", "sbh_t_d", "sbh_t_ix"]
 
 # ---------------- metadata ----------------
 files[".metadata/metadata.json"] = json.dumps({
-    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.2.0",
+    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.3.0",
     "supported_game_version": "1.15.*",
     "short_description": "Adds a Budget History window (weekly revenue, cost and net, kept for the whole game) to the Statistics mod.",
     "tags": ["Utilities"],
@@ -149,6 +151,8 @@ def fx_init():
     w.l(sv("sbh_a_w", 1))
     for n in ("sbh_a_mx", "sbh_a_nx", "sbh_r_mx", "sbh_r_nx"):
         w.l(sv(n, 1))
+    for n in ("sbh_a_colw", "sbh_r_colw"):
+        w.l(sv(n, CHART_W))
     for n in ("sbh_a_ppm", "sbh_r_ppm"):
         w.l(sv(n, PLOT_H * 100000))          # pixels per 100,000 for max = 1
     for n in ("sbh_a_npm", "sbh_r_npm"):
@@ -254,7 +258,11 @@ def fx_stats():
     w.l(cv("sbh_a_cols", 1))
     w.c()
     w.l("set_variable = { name = sbh_t_ix value = { value = var:sbh_a_cols subtract = 1 } }")
-    tree(w, "sbh_t_ix", 0, NSLOT - 1, lambda w2, i: w2.l(sv("sbh_a_ylast", "var:" + A("y", i))))
+    def last_leaf(w2, i):
+        w2.l(sv("sbh_a_ylast", "var:" + A("y", i)))
+        w2.l(sv("sbh_a_lr", "var:" + A("r", i)))        # latest drawn column's values (the end point labels)
+        w2.l(sv("sbh_a_lc", "var:" + A("c", i)))
+    tree(w, "sbh_t_ix", 0, NSLOT - 1, last_leaf)
     for fn, mx, nx in ((A, "sbh_a_mx", "sbh_a_nx"), (R, "sbh_r_mx", "sbh_r_nx")):
         w.l(sv(mx, 1))
         w.l(sv(nx, 1))
@@ -269,7 +277,10 @@ def fx_stats():
             w.l("limit = { var:sbh_t_d > var:%s }" % nx)
             w.l(sv(nx, "var:sbh_t_d"))
             w.c()
-    # pixels per 100,000 pounds (the GUI has no division; 1e-6 is not representable in CFixedPoint, 1e-5 is the smallest step): ppm = PLOT_H * 1e5 / max, npm = (NET_H / 2) * 1e5 / max net
+    # column widths in pixels so that the drawn columns fill CHART_W exactly (the GUI has no division)
+    w.l("set_variable = { name = sbh_a_colw value = { value = %d divide = var:sbh_a_cols } }" % CHART_W)
+    w.l("set_variable = { name = sbh_r_colw value = { value = %d divide = var:sbh_r_cnt } }" % CHART_W)
+    # pixels per 100,000 is not representable in CFixedPoint, 1e-5 is the smallest step): ppm = PLOT_H * 1e5 / max, npm = (NET_H / 2) * 1e5 / max net
     for pre in ("a", "r"):
         w.l("set_variable = { name = sbh_%s_ppm value = { value = %d divide = var:sbh_%s_mx } }" % (pre, PLOT_H * 100000, pre))
         w.l("set_variable = { name = sbh_%s_npm value = { value = %d divide = var:sbh_%s_nx } }" % (pre, NET_H // 2 * 100000, pre))
@@ -404,9 +415,12 @@ def vis_rec(i):
 def vis_col(i):
     return "Or(%s, %s)" % (vis_all(i), vis_rec(i))
 
-GOLD = "{ 0.85 0.64 0.25 1 }"
-RED = "{ 0.82 0.33 0.25 1 }"
-GREEN = "{ 0.31 0.64 0.42 1 }"
+GOLD = "{ 0.88 0.65 0.23 1 }"
+RED = "{ 0.88 0.33 0.25 1 }"
+GREEN = "{ 0.31 0.68 0.43 0.85 }"
+RED_NET = "{ 0.76 0.28 0.23 0.85 }"
+GOLD_FILL = "{ 0.88 0.65 0.23 0.28 }"
+DOT_TEX = "gfx/interface/backgrounds/circle_bg_simple.dds"
 TEAL = "{ 0.25 0.33 0.34 0.78 }"
 WHITE_TEX = "gfx/interface/backgrounds/white.dds"
 TRANSP_TEX = "gfx/interface/icons/generic_icons/transparent.dds"
@@ -415,8 +429,6 @@ WHITEBAR_TEX = "gfx/interface/progressbar/progressbar_white.dds"
 
 CH_X, CH_Y, CH_H = 100, 150, 190       # main chart origin and height
 NET_Y, NET_H = 350, 80                  # net strip (zero line in the middle)
-COLW = 8
-CHART_W = COLW * NSLOT
 
 def cfx(x):
     return "'(CFixedPoint)%s'" % x
@@ -425,90 +437,148 @@ def mn(a, b): return "Min_CFixedPoint(%s, %s)" % (a, b)
 def mxf(a, b): return "Max_CFixedPoint(%s, %s)" % (a, b)
 def sub(a, b): return "Subtract_CFixedPoint(%s, %s)" % (a, b)
 def clamp(x, hi): return mn(mxf(x, cfx(0)), cfx(hi))
+def flr(x): return mxf(x, cfx("0.01"))          # a spacer never gets height 0 (max_height = 0 is unproven)
 def raw_h(v, ppm):
-    # v * ppm first (<= PLOT_H * 1e5), then * 0.00001 (1e-6 would truncate to 0): v * 1e-5 first would lose up to 1e-5 * ppm pixels at small maxima
+    # v * ppm first (<= PLOT_H * 1e5), then * 0.00001 (1e-6 would truncate to 0)
     return "Multiply_CFixedPoint(Multiply_CFixedPoint(%s, %s), %s)" % (v, ppm, cfx("0.00001"))
 def abs_diff(a, b): return mxf(sub(a, b), sub(b, a))
 
 PPM = SEL("sbh_a_ppm", "sbh_r_ppm")
 NPM = SEL("sbh_a_npm", "sbh_r_npm")
-LINE_GREY = "{ 0.8 0.8 0.8 1 }"
+COLW_SEL = SEL("sbh_a_colw", "sbh_r_colw")
+CW_MAX = 800
 
 def lvl(v):          # chart height of a money value, 0..PLOT_H
     return clamp(raw_h(v, PPM), PLOT_H)
 
-def netc(r, c):      # net-strip centre y of a net value (0 = top of the strip), 0..NET_H
-    return clamp(sub(cfx(NET_H // 2), raw_h(sub(r, c), NPM)), NET_H)
-
-def spacer(w, h_expr):
-    return ["textbox = {", "	size = { %d %d }" % (w, max(PLOT_H, NET_H)), "	max_height = \"[FixedPointToFloat(%s)]\"" % h_expr, "	raw_text = \"\"", "}"]
-
-def seg_box(w, h_expr, color):
-    return ["textbox = {", "	size = { %d %d }" % (w, max(PLOT_H, NET_H)), "	max_height = \"[FixedPointToFloat(%s)]\"" % h_expr, "	raw_text = \"\"",
-            "	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, color), "}"]
-
-def dot_icon(color, vis=None, alpha=None):
-    s = ["icon = {", "	size = { 6 6 }", "	texture = \"%s\"" % WHITE_TEX, "	color = %s" % color]
-    if vis:
-        s.append("	visible = \"[%s]\"" % vis)
+def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None):
+    """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by max_width = wexpr (a fixed-point expression),
+    height likewise (size gives the unbound limit)."""
+    L = ["textbox = {", "\tsize = { %d %d }" % (w, h)]
+    if wexpr:
+        L.append("\tmax_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
+    if hexpr:
+        L.append("\tmax_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
+    L.append("\traw_text = \"\"")
+    if color:
+        L.append("\tbackground = { texture = \"%s\" color = %s }" % (WHITE_TEX, color))
     if alpha:
-        s.append("	alpha = \"[FixedPointToFloat(%s)]\"" % alpha)
-    s.append("}")
-    return s
-
-def vflow(x, y, parts, name=None, vis=None):
-    L = ["flowcontainer = {", "	position = { %d %d }" % (x, y), "	direction = vertical", "	spacing = 0", "	ignoreinvisible = yes", "	alwaystransparent = yes"]
+        L.append("\talpha = \"[FixedPointToFloat(%s)]\"" % alpha)
     if vis:
-        L.append("	visible = \"[%s]\"" % vis)
+        L.append("\tvisible = \"[%s]\"" % vis)
+    if tooltip:
+        L += ["\talwaystransparent = no", "\ttooltip = \"%s\"" % tooltip]
+    else:
+        L.append("\talwaystransparent = yes")
+    L.append("}")
+    return L
+
+def vstack(parts, x=None, y=None, vis=None, name=None):
+    L = ["flowcontainer = {"]
+    if name:
+        L.append("\tname = \"%s\"" % name)
+    if x is not None:
+        L.append("\tposition = { %d %d }" % (x, y))
+    L += ["\tdirection = vertical", "\tspacing = 0", "\tignoreinvisible = yes", "\talwaystransparent = yes"]
+    if vis:
+        L.append("\tvisible = \"[%s]\"" % vis)
     for p in parts:
-        L += ["	" + t for t in p]
+        L += ["\t" + t for t in p]
     L.append("}")
     return L
 
-def series(centre, prev_centre, prev_vis, color, y0, dots):
-    """one step line with a point in a column. centre / prev_centre = y (px from the top of the series area) of the line in this / the
-    previous column. dots = [(color, visible-expr or None)]. Alpha of the open all-time column is halved."""
-    L = []
-    if prev_centre is not None:    # vertical step at the column's left edge, from the previous column's value to this one
-        top = mxf(sub(mn(centre, prev_centre), cfx(1)), cfx(0))
-        height = sub(abs_diff(centre, prev_centre), cfx(-2))        # |dy| + 2 px, so it is at least 2 px thick
-        L += vflow(0, y0, [spacer(2, top), seg_box(2, height, color)], vis=prev_vis)
-    # 2 px horizontal bit from the left edge to the point, at the point's height
-    L += vflow(0, y0, [spacer(2, mxf(sub(centre, cfx(1)), cfx(0))), seg_box(2, cfx(2), color)])
-    parts = [spacer(6, mxf(sub(centre, cfx(3)), cfx(0)))]
-    for dcolor, dvis in dots:
-        parts.append(dot_icon(dcolor, dvis, "OPEN_ALPHA"))
-    L += vflow(2, y0, parts)
+def hlayer(items, y=0):
+    """a horizontal row of column items at the chart origin; ignoreinvisible packs the visible columns, whose widths sum to CHART_W."""
+    L = ["flowcontainer = {", "\tposition = { %d %d }" % (CH_X, CH_Y + y), "\tdirection = horizontal", "\tspacing = 0",
+         "\tignoreinvisible = yes", "\talwaystransparent = yes", "\tvisible = \"[%s]\"" % HAS_WK]
+    for it in items:
+        L += ["\t" + t for t in it]
+    L.append("}")
     return L
 
-def column(i):
-    r = SEL(A("r", i), R("r", i))
-    c = SEL(A("c", i), R("c", i))
-    pr = SEL(A("r", i - 1), R("r", i - 1)) if i else None
-    pc = SEL(A("c", i - 1), R("c", i - 1)) if i else None
-    prev_vis = "Or(Not(%s), GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_r_cnt"), cf(NSLOT - i))
-    net_y0 = NET_Y - CH_Y
-    is_open = "And(Not(%s), And(EqualTo_CFixedPoint(%s, %s), GreaterThan_CFixedPoint(%s, %s)))" % (
+def is_open(i):
+    return "And(Not(%s), And(EqualTo_CFixedPoint(%s, %s), GreaterThan_CFixedPoint(%s, %s)))" % (
         REC, PV("sbh_a_cols"), cf(i + 1), PV("sbh_a_k"), cf(0))
-    open_alpha = "Select_CFixedPoint(%s, '(CFixedPoint)0.5', '(CFixedPoint)1')" % is_open
-    L = ["widget = {", "	name = \"sbh_col_%d\"" % i,
-         "	position = { %d 0 }" % (COLW * i), "	size = { %d %d }" % (COLW, NET_Y - CH_Y + NET_H),
-         "	visible = \"[%s]\"" % vis_col(i)]
-    ce = lambda rr, cc: sub(cfx(PLOT_H), lvl(rr))
-    body = []
-    body += series(ce(r, c), ce(pr, pc) if i else None, prev_vis, GOLD, 0, [(GOLD, None)])
-    body += series(sub(cfx(PLOT_H), lvl(c)), sub(cfx(PLOT_H), lvl(pc)) if i else None, prev_vis, RED, 0, [(RED, None)])
-    net_now = sub(r, c)
-    body += series(netc(r, c), netc(pr, pc) if i else None, prev_vis, LINE_GREY, net_y0,
-                   [(GREEN, "GreaterThanOrEqualTo_CFixedPoint(%s, %s)" % (net_now, cfx(0))), (RED, "LessThan_CFixedPoint(%s, %s)" % (net_now, cfx(0)))])
-    body = [t.replace("OPEN_ALPHA", open_alpha) for t in body]
-    # `alpha` lines for dots without a need are kept (all dots share the open-column rule)
-    for t in body:
-        L.append("	" + t)
-    for vis, key in ((vis_all(i), "sbh_ta_%d" % i), (vis_rec(i), "sbh_tr_%d" % i)):
-        L += ["	widget = {", "		size = { %d 100%% }" % COLW, "		visible = \"[%s]\"" % vis,
-              "		alwaystransparent = no", "		tooltip = \"%s\"" % key, "	}"]
-    L.append("}")
+
+def open_alpha(i):
+    return "Select_CFixedPoint(%s, '(CFixedPoint)0.5', '(CFixedPoint)1')" % is_open(i)
+
+def centre(rr, cc, which):
+    v = rr if which == "r" else cc
+    return sub(cfx(PLOT_H), lvl(v))
+
+def vals(i):
+    return (SEL(A("r", i), R("r", i)), SEL(A("c", i), R("c", i)))
+
+def h_layer(which, color):
+    items = []
+    for i in range(NSLOT):
+        r, c = vals(i)
+        cy = centre(r, c, which)
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(sub(cy, cfx(1)))),
+                             piece(CW_MAX, 2, wexpr=COLW_SEL, color=color, alpha=open_alpha(i))], vis=vis_col(i)))
+    return hlayer(items)
+
+def v_layer(which, color):
+    items = []
+    for i in range(NSLOT):
+        r, c = vals(i)
+        cy = centre(r, c, which)
+        if i == 0:
+            items.append(vstack([piece(CW_MAX, 2, wexpr=COLW_SEL, hexpr=cfx("0.01"))], vis=vis_col(i)))
+            continue
+        pr, pc = vals(i - 1)
+        py = centre(pr, pc, which)
+        prev_vis = "Or(Not(%s), GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_r_cnt"), cf(NSLOT - i))
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(sub(mn(cy, py), cfx(1)))),
+                             piece(2, PLOT_H + 4, hexpr=mxf(cfx(2), sub(abs_diff(cy, py), cfx(-2))), color=color,
+                                   alpha=open_alpha(i), vis=prev_vis)], vis=vis_col(i)))
+    return hlayer(items)
+
+def fill_layer():
+    items = []
+    for i in range(NSLOT):
+        r, c = vals(i)
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(centre(r, c, "r"))),
+                             piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(lvl(r)), color=GOLD_FILL)], vis=vis_col(i)))
+    return hlayer(items)
+
+def net_layer():
+    half = NET_H // 2
+    items = []
+    for i in range(NSLOT):
+        r, c = vals(i)
+        up = clamp(raw_h(sub(r, c), NPM), half)
+        down = clamp(raw_h(sub(c, r), NPM), half)
+        items.append(vstack([piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(sub(cfx(half), up))),
+                             piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(up), color=GREEN,
+                                   vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(r, c), cfx(0))),
+                             piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(down), color=RED_NET,
+                                   vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(c, r), cfx(0)))],
+                            vis=vis_col(i), name="sbh_col_%d" % i))
+    return hlayer(items, NET_Y - CH_Y)
+
+def hit_layer():
+    items = []
+    for i in range(NSLOT):
+        for vis, key in ((vis_all(i), "sbh_ta_%d" % i), (vis_rec(i), "sbh_tr_%d" % i)):
+            items.append(piece(CW_MAX, NET_Y - CH_Y + NET_H, wexpr=COLW_SEL, vis=vis, tooltip=key))
+    return hlayer(items)
+
+def end_marks():
+    """the latest column of each series: one round 8x8 dot at the right end of the line and a value label next to it."""
+    lr = SEL("sbh_a_lr", "sbh_r_r_103")
+    lc = SEL("sbh_a_lc", "sbh_r_c_103")
+    L = []
+    for v, color in ((lr, GOLD), (lc, RED)):
+        cy = sub(cfx(PLOT_H), lvl(v))
+        L += vstack([piece(8, PLOT_H, hexpr=flr(sub(cy, cfx(4)))),
+                     ["icon = {", "\tsize = { 8 8 }", "\ttexture = \"%s\"" % DOT_TEX, "\tcolor = %s" % color, "}"]],
+                    x=CH_X + CHART_W - 4, y=CH_Y, vis=HAS_WK)
+        L += vstack([piece(64, PLOT_H, hexpr=flr(sub(cy, cfx(8)))),
+                     ["textbox = {", "\tsize = { 64 16 }", "\talign = left|nobaseline", "\tfontsize = 12", "\tcolor = %s" % color,
+                      "\talwaystransparent = yes", "\traw_text = \"@money![%s|K]\"" % v, "}"]],
+                    x=CH_X + CHART_W + 10, y=CH_Y, vis=HAS_WK)
     return L
 
 def indent(lines, n):
@@ -545,27 +615,36 @@ content += tb(40, 76, 920, 24, "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_
 content += view_button(40, "sbh_view_all", "GetVariableSystem.Clear('sbh_view')", REC)
 content += view_button(176, "sbh_view_rec", "GetVariableSystem.Set('sbh_view', 'rec')", "Not(%s)" % REC)
 content += tb(330, 108, 630, 22, "sbh_thisweek", 14, vis=HAS_WK)
-mx_txt = "@money![%s|K]" % SEL("sbh_a_mx", "sbh_r_mx")
 nx_txt = "@money![%s|K]" % SEL("sbh_a_nx", "sbh_r_nx")
-content += tb(24, CH_Y - 4, 72, 18, mx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
-content += tb(24, CH_Y + CH_H - 14, 72, 18, "@money!0", 12, "right|nobaseline", raw=True, vis=HAS_WK)
+MXS = SEL("sbh_a_mx", "sbh_r_mx")
+for f, lab in ((1, "1"), (0.75, "0.75"), (0.5, "0.5"), (0.25, "0.25")):
+    ly = CH_Y + int(PLOT_H * (1 - f))
+    val = MXS if f == 1 else "Multiply_CFixedPoint(%s, %s)" % (MXS, cfx(lab))
+    content += tb(24, ly - 9, 72, 18, "@money![%s|K]" % val, 12, "right|nobaseline", raw=True, vis=HAS_WK)
+    content += line(CH_X, ly, CHART_W, 1, 0.25 if f != 1 else 0.25)
+content += tb(24, CH_Y + CH_H - 9, 72, 18, "@money!0", 12, "right|nobaseline", raw=True, vis=HAS_WK)
 content += tb(24, NET_Y - 2, 72, 18, "+" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
 content += tb(24, NET_Y + NET_H - 14, 72, 18, "-" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
 content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_net_label", 12, "right|nobaseline", vis=HAS_WK)
 content += line(CH_X, CH_Y + CH_H, CHART_W, 1, 0.6)
 content += line(CH_X, NET_Y + NET_H // 2, CHART_W, 1, 0.6)
-content += ["widget = {", "\tposition = { %d %d }" % (CH_X, CH_Y), "\tsize = { %d %d }" % (CHART_W, NET_Y - CH_Y + NET_H),
-            "\tvisible = \"[%s]\"" % HAS_WK]
-for i in range(NSLOT):
-    content += indent(column(i), 1)
-content.append("}")
+if STYLE == "B":
+    content += fill_layer()
+content += net_layer()
+content += h_layer("c", RED) + v_layer("c", RED)
+content += h_layer("r", GOLD) + v_layer("r", GOLD)
+content += end_marks()
+content += hit_layer()
 content += tb(CH_X, 150, CHART_W, 200, "sbh_empty", 20, "center|nobaseline", vis="Not(%s)" % HAS_WK)
 content += tb(CH_X, NET_Y + NET_H + 6, 400, 20, "sbh_x_left", 13, vis=HAS_WK)
 content += tb(CH_X + CHART_W - 400, NET_Y + NET_H + 6, 400, 20, "sbh_x_right", 13, "right|nobaseline", vis=HAS_WK)
-content += swatch(CH_X, 476, GOLD) + tb(CH_X + 16, 470, 230, 20, "sbh_leg_rev", 12)
-content += swatch(CH_X + 250, 476, RED) + tb(CH_X + 266, 470, 230, 20, "sbh_leg_cost", 12)
-content += swatch(CH_X + 500, 476, GREEN) + tb(CH_X + 516, 470, 320, 20, "sbh_leg_net", 12)
-content += tb(CH_X, 498, 640, 20, "sbh_note", 12)
+def lineswatch(x, y, color):
+    return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { 18 2 }", "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = %s" % color, "}"]
+content += lineswatch(CH_X, 480, GOLD) + tb(CH_X + 26, 470, 170, 20, "sbh_leg_rev", 12)
+content += lineswatch(CH_X + 220, 480, RED) + tb(CH_X + 246, 470, 170, 20, "sbh_leg_cost", 12)
+content += swatch(CH_X + 440, 475, GREEN) + tb(CH_X + 456, 470, 110, 20, "sbh_leg_up", 12)
+content += swatch(CH_X + 590, 475, RED_NET) + tb(CH_X + 606, 470, 110, 20, "sbh_leg_down", 12)
+content += tb(CH_X, 498, 580, 20, "sbh_note", 12)
 content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
 
 window = ["default_popup = {",
@@ -736,10 +815,11 @@ LOC.update({
     "sbh_x_all_right": yexpr("sbh_a_ylast"),
     "sbh_x_rec_left": "2 years ago",
     "sbh_x_rec_right": "This week",
-    "sbh_leg_rev": "Gold line: money earned per week.",
-    "sbh_leg_cost": "Red line: money spent per week.",
-    "sbh_leg_net": "Net line (lower strip): above the middle = earned more than spent, below = spent more.",
-    "sbh_note": "Every number is per week. Lines are drawn against the biggest value in the picture; a faded point is a column that is still filling up.",
+    "sbh_leg_rev": "Money earned per week",
+    "sbh_leg_cost": "Money spent per week",
+    "sbh_leg_up": "Earned more",
+    "sbh_leg_down": "Spent more",
+    "sbh_note": "Every number is per week. A faded end means the latest period is still filling.",
     "sbh_launcher_label": "History",
     "sbh_launcher_tooltip": "#BOLD Budget history#!\\nYour weekly revenue and cost over the whole game.",
     "sbh_launcher_move_tooltip": "Drag here to move the history button.",

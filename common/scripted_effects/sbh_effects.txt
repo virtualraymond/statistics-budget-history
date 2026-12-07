@@ -530,6 +530,10 @@ sbh_init = {
 	set_variable = { name = sbh_a_mx value = 0 }
 	set_variable = { name = sbh_a_nx value = 0 }
 	set_variable = { name = sbh_a_ylast value = 0 }
+	set_variable = { name = sbh_a_colw value = 0 }
+	set_variable = { name = sbh_r_colw value = 0 }
+	set_variable = { name = sbh_a_lr value = 0 }
+	set_variable = { name = sbh_a_lc value = 0 }
 	set_variable = { name = sbh_a_ppm value = 0 }
 	set_variable = { name = sbh_r_ppm value = 0 }
 	set_variable = { name = sbh_a_npm value = 0 }
@@ -551,6 +555,8 @@ sbh_init = {
 	set_variable = { name = sbh_a_nx value = 1 }
 	set_variable = { name = sbh_r_mx value = 1 }
 	set_variable = { name = sbh_r_nx value = 1 }
+	set_variable = { name = sbh_a_colw value = 800 }
+	set_variable = { name = sbh_r_colw value = 800 }
 	set_variable = { name = sbh_a_ppm value = 19000000 }
 	set_variable = { name = sbh_r_ppm value = 19000000 }
 	set_variable = { name = sbh_a_npm value = 4000000 }
@@ -13768,14 +13774,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 1 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_0 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_0 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_0 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 2 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_1 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_1 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_1 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_2 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_2 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_2 }
 							}
 						}
 					}
@@ -13783,14 +13795,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 4 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_3 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_3 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_3 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 5 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_4 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_4 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_4 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_5 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_5 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_5 }
 							}
 						}
 					}
@@ -13801,14 +13819,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 7 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_6 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_6 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_6 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 8 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_7 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_7 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_7 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_8 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_8 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_8 }
 							}
 						}
 					}
@@ -13818,18 +13842,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 10 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_9 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_9 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_9 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_10 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_10 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_10 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 12 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_11 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_11 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_11 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_12 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_12 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_12 }
 							}
 						}
 					}
@@ -13843,14 +13875,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 14 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_13 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_13 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_13 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 15 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_14 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_14 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_14 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_15 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_15 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_15 }
 							}
 						}
 					}
@@ -13858,14 +13896,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 17 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_16 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_16 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_16 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 18 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_17 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_17 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_17 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_18 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_18 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_18 }
 							}
 						}
 					}
@@ -13876,14 +13920,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 20 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_19 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_19 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_19 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 21 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_20 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_20 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_20 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_21 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_21 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_21 }
 							}
 						}
 					}
@@ -13893,18 +13943,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 23 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_22 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_22 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_22 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_23 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_23 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_23 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 25 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_24 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_24 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_24 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_25 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_25 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_25 }
 							}
 						}
 					}
@@ -13921,14 +13979,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 27 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_26 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_26 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_26 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 28 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_27 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_27 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_27 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_28 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_28 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_28 }
 							}
 						}
 					}
@@ -13936,14 +14000,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 30 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_29 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_29 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_29 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 31 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_30 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_30 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_30 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_31 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_31 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_31 }
 							}
 						}
 					}
@@ -13954,14 +14024,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 33 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_32 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_32 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_32 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 34 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_33 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_33 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_33 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_34 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_34 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_34 }
 							}
 						}
 					}
@@ -13971,18 +14047,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 36 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_35 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_35 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_35 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_36 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_36 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_36 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 38 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_37 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_37 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_37 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_38 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_38 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_38 }
 							}
 						}
 					}
@@ -13996,14 +14080,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 40 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_39 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_39 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_39 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 41 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_40 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_40 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_40 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_41 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_41 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_41 }
 							}
 						}
 					}
@@ -14011,14 +14101,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 43 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_42 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_42 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_42 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 44 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_43 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_43 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_43 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_44 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_44 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_44 }
 							}
 						}
 					}
@@ -14029,14 +14125,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 46 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_45 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_45 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_45 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 47 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_46 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_46 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_46 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_47 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_47 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_47 }
 							}
 						}
 					}
@@ -14046,18 +14148,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 49 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_48 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_48 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_48 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_49 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_49 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_49 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 51 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_50 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_50 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_50 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_51 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_51 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_51 }
 							}
 						}
 					}
@@ -14077,14 +14187,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 53 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_52 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_52 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_52 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 54 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_53 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_53 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_53 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_54 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_54 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_54 }
 							}
 						}
 					}
@@ -14092,14 +14208,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 56 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_55 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_55 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_55 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 57 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_56 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_56 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_56 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_57 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_57 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_57 }
 							}
 						}
 					}
@@ -14110,14 +14232,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 59 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_58 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_58 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_58 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 60 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_59 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_59 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_59 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_60 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_60 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_60 }
 							}
 						}
 					}
@@ -14127,18 +14255,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 62 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_61 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_61 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_61 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_62 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_62 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_62 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 64 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_63 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_63 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_63 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_64 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_64 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_64 }
 							}
 						}
 					}
@@ -14152,14 +14288,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 66 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_65 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_65 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_65 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 67 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_66 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_66 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_66 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_67 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_67 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_67 }
 							}
 						}
 					}
@@ -14167,14 +14309,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 69 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_68 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_68 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_68 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 70 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_69 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_69 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_69 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_70 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_70 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_70 }
 							}
 						}
 					}
@@ -14185,14 +14333,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 72 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_71 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_71 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_71 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 73 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_72 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_72 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_72 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_73 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_73 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_73 }
 							}
 						}
 					}
@@ -14202,18 +14356,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 75 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_74 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_74 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_74 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_75 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_75 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_75 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 77 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_76 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_76 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_76 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_77 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_77 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_77 }
 							}
 						}
 					}
@@ -14230,14 +14392,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 79 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_78 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_78 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_78 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 80 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_79 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_79 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_79 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_80 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_80 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_80 }
 							}
 						}
 					}
@@ -14245,14 +14413,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 82 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_81 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_81 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_81 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 83 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_82 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_82 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_82 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_83 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_83 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_83 }
 							}
 						}
 					}
@@ -14263,14 +14437,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 85 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_84 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_84 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_84 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 86 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_85 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_85 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_85 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_86 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_86 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_86 }
 							}
 						}
 					}
@@ -14280,18 +14460,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 88 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_87 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_87 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_87 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_88 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_88 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_88 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 90 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_89 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_89 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_89 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_90 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_90 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_90 }
 							}
 						}
 					}
@@ -14305,14 +14493,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 92 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_91 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_91 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_91 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 93 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_92 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_92 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_92 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_93 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_93 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_93 }
 							}
 						}
 					}
@@ -14320,14 +14514,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 95 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_94 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_94 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_94 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 96 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_95 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_95 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_95 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_96 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_96 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_96 }
 							}
 						}
 					}
@@ -14338,14 +14538,20 @@ sbh_stats = {
 						if = {
 							limit = { var:sbh_t_ix < 98 }
 							set_variable = { name = sbh_a_ylast value = var:sbh_a_y_97 }
+							set_variable = { name = sbh_a_lr value = var:sbh_a_r_97 }
+							set_variable = { name = sbh_a_lc value = var:sbh_a_c_97 }
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 99 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_98 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_98 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_98 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_99 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_99 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_99 }
 							}
 						}
 					}
@@ -14355,18 +14561,26 @@ sbh_stats = {
 							if = {
 								limit = { var:sbh_t_ix < 101 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_100 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_100 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_100 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_101 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_101 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_101 }
 							}
 						}
 						else = {
 							if = {
 								limit = { var:sbh_t_ix < 103 }
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_102 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_102 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_102 }
 							}
 							else = {
 								set_variable = { name = sbh_a_ylast value = var:sbh_a_y_103 }
+								set_variable = { name = sbh_a_lr value = var:sbh_a_r_103 }
+								set_variable = { name = sbh_a_lc value = var:sbh_a_c_103 }
 							}
 						}
 					}
@@ -17082,6 +17296,8 @@ sbh_stats = {
 		limit = { var:sbh_t_d > var:sbh_r_nx }
 		set_variable = { name = sbh_r_nx value = var:sbh_t_d }
 	}
+	set_variable = { name = sbh_a_colw value = { value = 800 divide = var:sbh_a_cols } }
+	set_variable = { name = sbh_r_colw value = { value = 800 divide = var:sbh_r_cnt } }
 	set_variable = { name = sbh_a_ppm value = { value = 19000000 divide = var:sbh_a_mx } }
 	set_variable = { name = sbh_a_npm value = { value = 4000000 divide = var:sbh_a_nx } }
 	set_variable = { name = sbh_r_ppm value = { value = 19000000 divide = var:sbh_r_mx } }
@@ -17658,6 +17874,10 @@ sbh_reset_all = {
 		remove_variable = sbh_a_mx
 		remove_variable = sbh_a_nx
 		remove_variable = sbh_a_ylast
+		remove_variable = sbh_a_colw
+		remove_variable = sbh_r_colw
+		remove_variable = sbh_a_lr
+		remove_variable = sbh_a_lc
 		remove_variable = sbh_a_ppm
 		remove_variable = sbh_r_ppm
 		remove_variable = sbh_a_npm

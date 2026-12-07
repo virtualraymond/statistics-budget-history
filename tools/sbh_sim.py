@@ -55,6 +55,8 @@ class Sim:
         self.ar = 0      # open-column average written this week (sbh_t_ar)
         self.ac = 0
         self.merged = False
+        self.colw = self.rcolw = 800 * SC
+        self.lr = self.lc = 0
         self.ppm = self.rppm = 190 * 100000 * SC     # pixels per 100,000 for the chart (PLOT_H * 1e6 / max)
         self.npm = self.rnpm = 40 * 100000 * SC      # same for the net strip ((NET_H / 2) * 1e6 / max net)
 
@@ -91,6 +93,10 @@ class Sim:
         self.mx, self.nx = self._maxes(self.a_r, self.a_c)
         self.rmx, self.rnx = self._maxes(self.r_r, self.r_c)
         self.ppm = fx_div(190 * 100000 * SC, self.mx)
+        self.colw = fx_div(800 * SC, self.cols * SC)       # column width in px: CHART_W / columns drawn
+        self.rcolw = fx_div(800 * SC, self.cnt * SC)
+        self.lr = self.a_r[self.cols - 1]                  # latest drawn column (end-point labels)
+        self.lc = self.a_c[self.cols - 1]
         self.npm = fx_div(40 * 100000 * SC, self.nx)
         self.rppm = fx_div(190 * 100000 * SC, self.rmx)
         self.rnpm = fx_div(40 * 100000 * SC, self.rnx)
@@ -205,6 +211,9 @@ def selftest():
         assert gui_height(-mxv, ppm, 190) == 0 and gui_height(2 * mxv, ppm, 190) == 190 * SC
     # ppm from the simulator stays consistent with the maxima
     assert s.ppm == fx_div(190 * 100000 * SC, s.mx) and s.rppm == fx_div(190 * 100000 * SC, s.rmx) and s.npm == fx_div(40 * 100000 * SC, s.nx)
+    # columns fill the chart: width * columns is CHART_W within truncation (< 1e-5 px per column)
+    assert abs(s.colw * s.cols - 800 * SC) <= s.cols and abs(s.rcolw * s.cnt - 800 * SC) <= s.cnt
+    assert s.lr == s.a_r[s.cols - 1] and s.lc == s.a_c[s.cols - 1]
     # the dev fake loop formula (R = 100000 + (i * 37 mod 5000), C = R * 0.9, every 50th week R * 1.4)
     f = Sim()
     for i in range(1, 601):

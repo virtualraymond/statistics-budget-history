@@ -1,0 +1,17 @@
+﻿# Statistics: Budget History triggers (generated). Reserved spare triggers.
+
+sbh_trx01 = {
+	always = no
+}
+sbh_trx02 = {
+	always = no
+}
+sbh_trx03 = {
+	always = no
+}
+sbh_trx04 = {
+	always = no
+}
+sbh_trx05 = {
+	always = no
+}

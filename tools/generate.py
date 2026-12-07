@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""Statistics: Budget History generator. The only hand-written source for mod files (besides README/CLAUDE.md).
+Writes every generated file in place, only when its content changed (hot reload: never delete/recreate).
+
+Usage: python tools\\generate.py [--target DIR] [--prod]
+  --target DIR   output root (default: repo root containing tools/)
+  --prod         omit every debug_log line and the dev (TEST ONLY) buttons / scripted GUIs / effects
+"""
+import os, sys, json
+
+BUILD = "v0.1.0 12:17"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+_a = sys.argv[1:]
+def _opt(name, has_val=True):
+    if name in _a:
+        i = _a.index(name)
+        if has_val:
+            v = _a[i + 1]
+            del _a[i:i + 2]
+            return v
+        del _a[i]
+        return True
+    return None
+TARGET = _opt("--target") or REPO
+PROD = bool(_opt("--prod", False))
+if _a:
+    sys.exit("unknown arguments: %s" % _a)
+
+NSLOT = 104          # columns per view / slots per variable family
+BOM = "﻿"
+D = "[TimeKeeper.GetCurrentDate.GetString]"
+MOD_ID = "raymond.statistics_budget_history"
+STATS_WORKSHOP_ID = "3429587193"
+
+def V(name, fmt="|0"):
+    """loc-style variable read usable in debug_log (same form as Trade Lab: THIS.GetCountry.MakeScope.Var)."""
+    return "[THIS.GetCountry.MakeScope.Var('%s').GetValue%s]" % (name, fmt)
+
+class Out:
+    def __init__(self):
+        self.s = []
+        self.d = 0
+    def l(self, t):
+        if PROD and "debug_log" in t:
+            return
+        self.s.append("\t" * self.d + t)
+    def o(self, t):
+        self.l(t + " = {")
+        self.d += 1
+    def c(self):
+        self.d -= 1
+        self.l("}")
+    def text(self):
+        assert self.d == 0, self.d
+        return "\n".join(self.s) + "\n"
+
+def sv(name, value):
+    return "set_variable = { name = %s value = %s }" % (name, value)
+
+def cv(name, add):
+    return "change_variable = { name = %s add = %s }" % (name, add)
+
+files = {}
+RAW = {".metadata/metadata.json"}      # written without BOM
+
+# ---------------- names ----------------
+def A(kind, i): return "sbh_a_%s_%d" % (kind, i)      # kind r c y
+def R(kind, i): return "sbh_r_%s_%d" % (kind, i)      # kind r c
+ALL_SLOT_VARS = ([A(k, i) for k in "rcy" for i in range(NSLOT)] + [R(k, i) for k in "rc" for i in range(NSLOT)])
+assert len(ALL_SLOT_VARS) == 520
+META_VARS = ["sbh_a_n", "sbh_a_w", "sbh_a_sr", "sbh_a_sc", "sbh_a_k", "sbh_a_cols", "sbh_a_mx", "sbh_a_nx", "sbh_a_ylast",
+             "sbh_a_yo", "sbh_r_cnt", "sbh_r_mx", "sbh_r_nx", "sbh_wk", "sbh_y0",
+             "sbh_in_r", "sbh_in_c", "sbh_t_ar", "sbh_t_ac", "sbh_t_d", "sbh_t_ix"]
+
+# ---------------- metadata ----------------
+files[".metadata/metadata.json"] = json.dumps({
+    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.1.0",
+    "supported_game_version": "1.15.*",
+    "short_description": "Adds a Budget History window (weekly revenue, cost and net, kept for the whole game) to the Statistics mod.",
+    "tags": ["Utilities"],
+    "relationships": [
+        {"rel_type": "load_after", "id": STATS_WORKSHOP_ID, "display_name": "Statistics", "resource_type": "mod"}],
+    "game_custom_data": {"multiplayer_synchronized": True}}, indent=2) + "\n"
+
+# ---------------- journal entry ----------------
+# Key set copied from Trade Lab's je_tl_lab (generated mod, runs in game) and vanilla journal entries; icon exists in the game folder.
+files["common/journal_entries/sbh_journal.txt"] = """je_sbh_history = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_internal_affairs
+	transferable = no
+	can_revolution_inherit = no
+	activation_description = {
+		always = yes
+	}
+	possible = {
+		is_player = yes
+	}
+	complete = {
+		always = no
+	}
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	on_weekly_pulse = {
+		effect = {
+			if = {
+				limit = { is_player = yes }
+				sbh_week = yes
+			}
+		}
+	}
+	widget = {
+		gui = "gui/sbh_widgets.gui"
+		name = "sbh_panel"
+		container = "custom_widget_container_4"
+	}
+}
+"""
+
+# ---------------- scripted effects ----------------
+def tree(w, var, lo, hi, leaf):
+    """binary if/else tree on country variable `var`, leaf(w, index) for every index in lo..hi."""
+    if lo == hi:
+        leaf(w, lo)
+        return
+    mid = (lo + hi + 1) // 2
+    w.o("if")
+    w.l("limit = { var:%s < %d }" % (var, mid))
+    tree(w, var, lo, mid - 1, leaf)
+    w.c()
+    w.o("else")
+    tree(w, var, mid, hi, leaf)
+    w.c()
+
+PAIRS = [(y, m) for y in range(1836, 2000) for m in range(1, 13)]
+def y0_of(p):
+    y, m = PAIRS[p]
+    return "%d.%05d" % (y, int((m - 1) * 100000 / 12))    # truncated to 5 decimals like CFixedPoint
+
+def fx_init():
+    w = Out()
+    w.o("sbh_init")
+    for n in ALL_SLOT_VARS:
+        w.l(sv(n, 0))
+    for n in META_VARS:
+        w.l(sv(n, 0))
+    w.l(sv("sbh_a_w", 1))
+    for n in ("sbh_a_mx", "sbh_a_nx", "sbh_r_mx", "sbh_r_nx"):
+        w.l(sv(n, 1))
+    # y0 = year + (month - 1) / 12 by binary search over (year, month) pairs 1836.1 .. 1999.12 using game_date
+    def search(lo, hi):
+        if lo == hi:
+            w.l(sv("sbh_y0", y0_of(lo)))
+            return
+        mid = (lo + hi + 1) // 2
+        y, m = PAIRS[mid]
+        w.o("if")
+        w.l("limit = { game_date >= %d.%d.1 }" % (y, m))
+        search(mid, hi)
+        w.c()
+        w.o("else")
+        search(lo, mid - 1)
+        w.c()
+    search(0, len(PAIRS) - 1)
+    w.l(sv("sbh_wk", 0))
+    w.l('debug_log = "sbh START d=%s y0=%s"' % (D, V("sbh_y0", "|4")))
+    w.c()
+    return w.text()
+
+def fx_recent():
+    w = Out()
+    w.o("sbh_recent")
+    for i in range(NSLOT - 1):
+        w.l(sv(R("r", i), "var:" + R("r", i + 1)))
+        w.l(sv(R("c", i), "var:" + R("c", i + 1)))
+    w.l(sv(R("r", NSLOT - 1), "var:sbh_in_r"))
+    w.l(sv(R("c", NSLOT - 1), "var:sbh_in_c"))
+    w.o("if")
+    w.l("limit = { var:sbh_r_cnt < %d }" % NSLOT)
+    w.l(cv("sbh_r_cnt", 1))
+    w.c()
+    w.c()
+    return w.text()
+
+def fx_open():
+    """c. open column: sums, year at k == 1, average written to slot n (index tree)."""
+    w = Out()
+    w.o("sbh_open")
+    w.l(cv("sbh_a_sr", "var:sbh_in_r"))
+    w.l(cv("sbh_a_sc", "var:sbh_in_c"))
+    w.l(cv("sbh_a_k", 1))
+    w.o("if")
+    w.l("limit = { var:sbh_a_k = 1 }")
+    # floor(y0 + wk * 7 / 365) as round(x - 0.49999) (no floor operator found; V3 has no leap years)
+    w.l("set_variable = { name = sbh_a_yo value = { value = var:sbh_wk multiply = 7 divide = 365 add = var:sbh_y0 subtract = 0.49999 round = yes } }")
+    w.c()
+    w.l("set_variable = { name = sbh_t_ar value = { value = var:sbh_a_sr divide = var:sbh_a_k } }")
+    w.l("set_variable = { name = sbh_t_ac value = { value = var:sbh_a_sc divide = var:sbh_a_k } }")
+    def leaf(w2, i):
+        w2.l(sv(A("r", i), "var:sbh_t_ar"))
+        w2.l(sv(A("c", i), "var:sbh_t_ac"))
+        w2.l(sv(A("y", i), "var:sbh_a_yo"))
+    tree(w, "sbh_a_n", 0, NSLOT - 1, leaf)
+    w.c()
+    return w.text()
+
+def fx_merge():
+    w = Out()
+    w.o("sbh_merge")
+    for j in range(NSLOT // 2):
+        w.l("set_variable = { name = %s value = { value = var:%s add = var:%s divide = 2 } }" % (A("r", j), A("r", 2 * j), A("r", 2 * j + 1)))
+        w.l("set_variable = { name = %s value = { value = var:%s add = var:%s divide = 2 } }" % (A("c", j), A("c", 2 * j), A("c", 2 * j + 1)))
+        if j > 0:
+            w.l(sv(A("y", j), "var:" + A("y", 2 * j)))
+    for j in range(NSLOT // 2, NSLOT):
+        for k in "rcy":
+            w.l(sv(A(k, j), 0))
+    w.l(sv("sbh_a_n", NSLOT // 2))
+    w.l("set_variable = { name = sbh_a_w value = { value = var:sbh_a_w multiply = 2 } }")
+    w.l('debug_log = "sbh MERGE d=%s w=%s n=%s"' % (D, V("sbh_a_w"), V("sbh_a_n")))
+    w.c()
+    return w.text()
+
+def fx_close():
+    w = Out()
+    w.o("sbh_close")
+    w.o("if")
+    w.l("limit = { var:sbh_a_k >= var:sbh_a_w }")
+    w.l(cv("sbh_a_n", 1))
+    for n in ("sbh_a_sr", "sbh_a_sc", "sbh_a_k"):
+        w.l(sv(n, 0))
+    w.o("if")
+    w.l("limit = { var:sbh_a_n >= %d }" % NSLOT)
+    w.l("sbh_merge = yes")
+    w.c()
+    w.c()
+    w.c()
+    return w.text()
+
+def fx_stats():
+    """e. columns to draw, last year, maxima of both views (generated straight-line compares)."""
+    w = Out()
+    w.o("sbh_stats")
+    w.l(cv("sbh_wk", 1))
+    w.l(sv("sbh_a_cols", "var:sbh_a_n"))
+    w.o("if")
+    w.l("limit = { var:sbh_a_k > 0 }")
+    w.l(cv("sbh_a_cols", 1))
+    w.c()
+    w.l("set_variable = { name = sbh_t_ix value = { value = var:sbh_a_cols subtract = 1 } }")
+    tree(w, "sbh_t_ix", 0, NSLOT - 1, lambda w2, i: w2.l(sv("sbh_a_ylast", "var:" + A("y", i))))
+    for fn, mx, nx in ((A, "sbh_a_mx", "sbh_a_nx"), (R, "sbh_r_mx", "sbh_r_nx")):
+        w.l(sv(mx, 1))
+        w.l(sv(nx, 1))
+        for i in range(NSLOT):
+            for k in "rc":
+                w.o("if")
+                w.l("limit = { var:%s > var:%s }" % (fn(k, i), mx))
+                w.l(sv(mx, "var:" + fn(k, i)))
+                w.c()
+            w.l("set_variable = { name = sbh_t_d value = { value = var:%s subtract = var:%s abs = yes } }" % (fn("r", i), fn("c", i)))
+            w.o("if")
+            w.l("limit = { var:sbh_t_d > var:%s }" % nx)
+            w.l(sv(nx, "var:sbh_t_d"))
+            w.c()
+    w.c()
+    return w.text()
+
+def fx_step():
+    w = Out()
+    w.o("sbh_step")
+    w.o("if")
+    w.l("limit = { NOT = { has_variable = sbh_wk } }")
+    w.l("sbh_init = yes")
+    w.c()
+    w.l("sbh_recent = yes")
+    w.l("sbh_open = yes")
+    w.l("sbh_close = yes")
+    w.l("sbh_stats = yes")
+    w.c()
+    return w.text()
+
+def log_line(tag):
+    # n / k are read after the step (n may already include the merge); ar / ac = open-column average written this week
+    return ('debug_log = "sbh %s d=%s R=%s C=%s wk=%s n=%s w=%s k=%s cols=%s ar=%s ac=%s amx=%s anx=%s rmx=%s rnx=%s"' % (
+        tag, D, V("sbh_in_r", "|4"), V("sbh_in_c", "|4"), V("sbh_wk"), V("sbh_a_n"), V("sbh_a_w"), V("sbh_a_k"), V("sbh_a_cols"),
+        V("sbh_t_ar", "|4"), V("sbh_t_ac", "|4"), V("sbh_a_mx", "|4"), V("sbh_a_nx", "|4"), V("sbh_r_mx", "|4"), V("sbh_r_nx", "|4")))
+
+def fx_week():
+    w = Out()
+    w.o("sbh_week")
+    # R and C go into country variables (not local variables) so nested effects certainly see them
+    w.l("set_variable = { name = sbh_in_r value = total_income }")
+    w.l("set_variable = { name = sbh_in_c value = total_expenses }")
+    w.l("sbh_step = yes")
+    w.l(log_line("WEEK"))
+    w.c()
+    return w.text()
+
+def fx_fake():
+    w = Out()
+    w.o("sbh_fake_run")
+    w.l(sv("sbh_f_i", 0))
+    w.o("while")
+    w.l("count = 600")
+    w.l(cv("sbh_f_i", 1))
+    w.l("set_variable = { name = sbh_in_r value = { value = var:sbh_f_i multiply = 37 modulo = 5000 add = 100000 } }")
+    w.l("set_variable = { name = sbh_in_c value = { value = var:sbh_in_r multiply = 0.9 } }")
+    w.l("set_variable = { name = sbh_f_t value = { value = var:sbh_f_i modulo = 50 } }")
+    w.o("if")
+    w.l("limit = { var:sbh_f_t = 0 }")
+    w.l("set_variable = { name = sbh_in_c value = { value = var:sbh_in_r multiply = 1.4 } }")
+    w.c()
+    w.l("sbh_step = yes")
+    w.l(log_line("FAKE"))
+    w.c()
+    w.l("remove_variable = sbh_f_i")
+    w.l("remove_variable = sbh_f_t")
+    w.c()
+    return w.text()
+
+def fx_reset():
+    w = Out()
+    w.o("sbh_reset_all")
+    w.o("if")
+    w.l("limit = { has_variable = sbh_wk }")
+    for n in ALL_SLOT_VARS + META_VARS:
+        w.l("remove_variable = %s" % n)
+    w.c()
+    w.c()
+    return w.text()
+
+fx = ("# Statistics: Budget History effects (generated by tools/generate.py - do not edit by hand). root = player country.\n\n"
+      + fx_init() + "\n" + fx_recent() + "\n" + fx_open() + "\n" + fx_merge() + "\n" + fx_close() + "\n" + fx_stats() + "\n"
+      + fx_step() + "\n" + fx_week() + "\n")
+if not PROD:
+    fx += "\n" + fx_fake() + "\n" + fx_reset() + "\n"
+RESERVED_FX = ["sbh_fx%02d" % i for i in range(1, 11)]
+fx += "\n# Reserved spare effects (new names need a game restart; fill a body later so fixes hot reload)\n"
+fx += "".join("%s = {\n}\n" % n for n in RESERVED_FX)
+files["common/scripted_effects/sbh_effects.txt"] = fx
+
+RESERVED_TR = ["sbh_trx%02d" % i for i in range(1, 6)]
+files["common/scripted_triggers/sbh_triggers.txt"] = (
+    "# Statistics: Budget History triggers (generated). Reserved spare triggers.\n\n" +
+    "".join("%s = {\n\talways = no\n}\n" % n for n in RESERVED_TR))
+
+# ---------------- scripted GUIs ----------------
+sg = """sbh_boot = {
+	scope = country
+	is_shown = { NOT = { has_variable = sbh_booted } }
+	effect = {
+		set_variable = { name = sbh_booted value = 1 }
+		if = {
+			limit = { NOT = { has_journal_entry = je_sbh_history } }
+			add_journal_entry = { type = je_sbh_history }
+		}
+	}
+}
+"""
+if not PROD:
+    sg += """
+sbh_dev_fake600 = {
+	scope = country
+	effect = {
+		sbh_fake_run = yes
+	}
+}
+
+sbh_dev_reset = {
+	scope = country
+	effect = {
+		sbh_reset_all = yes
+	}
+}
+"""
+files["common/scripted_guis/sbh_sguis.txt"] = sg
+
+# ---------------- scripted widgets registration ----------------
+files["gui/scripted_widgets/sbh_gui.txt"] = "gui/sbh_window.gui = sbh_window\ngui/sbh_button.gui = sbh_button\n"
+
+# ---------------- GUI helpers ----------------
+def PV(name):
+    return "GetPlayer.MakeScope.Var('%s').GetValue" % name
+REC = "GetVariableSystem.HasValue('sbh_view', 'rec')"
+def SEL(a_name, r_name):
+    return "Select_CFixedPoint(%s, %s, %s)" % (REC, PV(r_name), PV(a_name))
+def cf(n):
+    return "'(CFixedPoint)%d'" % n
+def vis_all(i):
+    return "And(Not(%s), GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_a_cols"), cf(i))
+def vis_rec(i):
+    return "And(%s, GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_r_cnt"), cf(NSLOT - 1 - i))
+def vis_col(i):
+    return "Or(%s, %s)" % (vis_all(i), vis_rec(i))
+
+GOLD = "{ 0.85 0.64 0.25 1 }"
+RED = "{ 0.82 0.33 0.25 1 }"
+GREEN = "{ 0.31 0.64 0.42 1 }"
+TEAL = "{ 0.25 0.33 0.34 0.78 }"
+WHITE_TEX = "gfx/interface/backgrounds/white.dds"
+TRANSP_TEX = "gfx/interface/icons/generic_icons/transparent.dds"
+BAD_TEX = "gfx/interface/progressbar/progressbar_bad.dds"
+WHITEBAR_TEX = "gfx/interface/progressbar/progressbar_white.dds"
+
+CH_X, CH_Y, CH_H = 100, 150, 190       # main chart origin and height
+NET_Y, NET_H = 350, 80                  # net strip (zero line in the middle)
+COLW = 8
+CHART_W = COLW * NSLOT
+
+def bar(x, y, w, h, value, mx, color=None, progress=WHITEBAR_TEX, noprogress=TRANSP_TEX):
+    s = ["progressbar = {",
+         "\tposition = { %d %d }" % (x, y),
+         "\tsize = { %d %d }" % (w, h),
+         "\tdirection = vertical",
+         "\tmin = 0",
+         "\tmax = \"[FixedPointToFloat(%s)]\"" % mx,
+         "\tvalue = \"[FixedPointToFloat(%s)]\"" % value,
+         "\tprogresstexture = \"%s\"" % progress,
+         "\tnoprogresstexture = \"%s\"" % noprogress,
+         "\tskip_initial_animation = yes",
+         "\talwaystransparent = yes"]
+    if color:
+        s.append("\tcolor = %s" % color)
+    s.append("}")
+    return s
+
+def column(i):
+    rv = SEL(A("r", i), R("r", i))
+    cvv = SEL(A("c", i), R("c", i))
+    mx = SEL("sbh_a_mx", "sbh_r_mx")
+    nx = SEL("sbh_a_nx", "sbh_r_nx")
+    surplus = "Max_CFixedPoint('(CFixedPoint)0', Subtract_CFixedPoint(%s, %s))" % (rv, cvv)
+    deficit_rest = "Subtract_CFixedPoint(%s, Max_CFixedPoint('(CFixedPoint)0', Subtract_CFixedPoint(%s, %s)))" % (nx, cvv, rv)
+    L = ["widget = {", "\tname = \"sbh_col_%d\"" % i,
+         "\tposition = { %d 0 }" % (COLW * i), "\tsize = { %d %d }" % (COLW, NET_Y - CH_Y + NET_H),
+         "\tvisible = \"[%s]\"" % vis_col(i)]
+    body = []
+    body += bar(0, 0, 3, CH_H, rv, mx, GOLD)
+    body += bar(3, 0, 3, CH_H, cvv, mx, RED)
+    body += bar(0, NET_Y - CH_Y, 6, NET_H // 2, surplus, nx, GREEN)
+    # hanging deficit bar: the filled part is transparent, the empty part (red texture) hangs from the zero line
+    body += bar(0, NET_Y - CH_Y + NET_H // 2, 6, NET_H // 2, deficit_rest, nx, None, progress=TRANSP_TEX, noprogress=BAD_TEX)
+    for t in body:
+        L.append("\t" + t)
+    for vis, key in ((vis_all(i), "sbh_ta_%d" % i), (vis_rec(i), "sbh_tr_%d" % i)):
+        L += ["\twidget = {", "\t\tsize = { %d 100%% }" % COLW, "\t\tvisible = \"[%s]\"" % vis,
+              "\t\talwaystransparent = no", "\t\ttooltip = \"%s\"" % key, "\t}"]
+    L.append("}")
+    return L
+
+def indent(lines, n):
+    return ["\t" * n + t for t in lines]
+
+def tb(x, y, w, h, text, size=13, align="left|nobaseline", extra=None, raw=False, vis=None):
+    s = ["textbox = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d %d }" % (w, h),
+         "\talign = %s" % align, "\tfontsize = %d" % size]
+    if vis:
+        s.append("\tvisible = \"[%s]\"" % vis)
+    s.append("\t%s = \"%s\"" % ("raw_text" if raw else "text", text))
+    if extra:
+        s += ["\t" + e for e in extra]
+    s.append("}")
+    return s
+
+def swatch(x, y, color):
+    return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { 10 10 }", "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = %s" % color, "}"]
+
+def line(x, y, w, h, alpha):
+    return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d %d }" % (w, h), "\talwaystransparent = yes",
+            "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = { 1 1 1 %s }" % alpha, "}"]
+
+def view_button(x, text_key, onclick, enabled):
+    return ["button = {", "\tposition = { %d 104 }" % x, "\tsize = { 130 26 }", "\tusing = default_button", "\tusing = select_button_sound",
+            "\tonclick = \"[%s]\"" % onclick, "\tenabled = \"[%s]\"" % enabled,
+            "\ttextbox = {", "\t\tparentanchor = center", "\t\tsize = { 120 24 }", "\t\ttext = \"%s\"" % text_key,
+            "\t\talign = center|nobaseline", "\t\tfontsize = 13", "\t}", "}"]
+
+# ---------------- window ----------------
+HAS_WK = "GetPlayer.MakeScope.Var('sbh_wk').IsSet"
+content = []
+content += tb(40, 76, 920, 24, "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC, 14)
+content += view_button(40, "sbh_view_all", "GetVariableSystem.Clear('sbh_view')", REC)
+content += view_button(176, "sbh_view_rec", "GetVariableSystem.Set('sbh_view', 'rec')", "Not(%s)" % REC)
+content += tb(330, 108, 630, 22, "sbh_thisweek", 14, vis=HAS_WK)
+mx_txt = "@money![%s|K]" % SEL("sbh_a_mx", "sbh_r_mx")
+nx_txt = "@money![%s|K]" % SEL("sbh_a_nx", "sbh_r_nx")
+content += tb(24, CH_Y - 4, 72, 18, mx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
+content += tb(24, CH_Y + CH_H - 14, 72, 18, "@money!0", 12, "right|nobaseline", raw=True, vis=HAS_WK)
+content += tb(24, NET_Y - 2, 72, 18, "+" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
+content += tb(24, NET_Y + NET_H - 14, 72, 18, "-" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
+content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_net_label", 12, "right|nobaseline", vis=HAS_WK)
+content += line(CH_X, CH_Y + CH_H, CHART_W, 1, 0.6)
+content += line(CH_X, NET_Y + NET_H // 2, CHART_W, 1, 0.6)
+content += ["widget = {", "\tposition = { %d %d }" % (CH_X, CH_Y), "\tsize = { %d %d }" % (CHART_W, NET_Y - CH_Y + NET_H),
+            "\tvisible = \"[%s]\"" % HAS_WK]
+for i in range(NSLOT):
+    content += indent(column(i), 1)
+content.append("}")
+content += tb(CH_X, 150, CHART_W, 200, "sbh_empty", 20, "center|nobaseline", vis="Not(%s)" % HAS_WK)
+content += tb(CH_X, NET_Y + NET_H + 6, 400, 20, "sbh_x_left", 13, vis=HAS_WK)
+content += tb(CH_X + CHART_W - 400, NET_Y + NET_H + 6, 400, 20, "sbh_x_right", 13, "right|nobaseline", vis=HAS_WK)
+content += swatch(CH_X, 476, GOLD) + tb(CH_X + 16, 470, 110, 20, "sbh_leg_rev", 12)
+content += swatch(CH_X + 130, 476, RED) + tb(CH_X + 146, 470, 90, 20, "sbh_leg_cost", 12)
+content += swatch(CH_X + 250, 476, GREEN) + tb(CH_X + 266, 470, 400, 20, "sbh_leg_net", 12)
+content += tb(CH_X, 498, 640, 20, "sbh_note", 12)
+content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
+
+window = ["default_popup = {",
+          "\tname = \"sbh_window\"",
+          "\tvisible = \"[And(GetVariableSystem.Exists('sbh_open'), GetMetaPlayer.GetPlayedOrObservedCountry.IsValid)]\"",
+          "\tparentanchor = center",
+          "\tmovable = yes",
+          "\tlayer = popups",
+          "\tallow_outside = yes",
+          "\tmax_update_rate = 10",
+          "\tsize = { 1000 560 }",
+          "",
+          "\tblockoverride \"window_header_name\" { text = \"sbh_title\" }",
+          "\tblockoverride \"header_close_button_visibility\" { visible = yes }",
+          "\tblockoverride \"header_close_button\" {",
+          "\t\tonclick = \"[GetVariableSystem.Clear('sbh_open')]\"",
+          "\t}",
+          "\tblockoverride \"content\" {",
+          "\t\twidget = {",
+          "\t\t\tsize = { 100% 100% }"]
+window += indent(content, 3)
+window += ["\t\t}", "\t}", "}"]
+files["gui/sbh_window.gui"] = "\n".join(window) + "\n"
+
+# ---------------- launcher (copy of the Statistics launcher structure, vanilla textures) ----------------
+boot_sel = "[DataModelRepeatedItem(Select_int32(Not(GetPlayer.MakeScope.Var('sbh_booted').IsSet), '(int32)1', '(int32)0'))]"
+boot_call = "[GetScriptedGui('sbh_boot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+files["gui/sbh_button.gui"] = """window = {
+	visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
+	layer = top
+	name = "sbh_button"
+	parentanchor = bottom|right
+	position = { -380 -180 }
+	size = { 112 58 }
+	allow_outside = yes
+	movable = yes
+	using = Animation_ShowHide_Quick
+
+	widget = {
+		parentanchor = top
+		position = { 0 0 }
+		size = { 112 16 }
+		tooltip = "sbh_launcher_move_tooltip"
+		alpha = 0.95
+		alwaystransparent = no
+
+		background = {
+			texture = "%(white)s"
+			color = %(teal)s
+		}
+
+		textbox = {
+			size = { 112 16 }
+			text = "sbh_launcher_move_label"
+			align = center|nobaseline
+			fontsize = 10
+			fontsize_min = 8
+		}
+	}
+
+	button = {
+		name = "sbh_launcher_button"
+		parentanchor = bottom
+		position = { 8 -2 }
+		size = { 96 40 }
+		tooltip = "sbh_launcher_tooltip"
+		onclick = "[GetVariableSystem.Set('sbh_open', 'yes')]"
+		using = default_button
+		using = maplens_generic_sound
+
+		textbox = {
+			position = { 0 0 }
+			size = { 96 40 }
+			text = "sbh_launcher_label"
+			align = center|nobaseline
+			fontsize = 15
+			fontsize_min = 10
+			elide = right
+		}
+	}
+
+	# ---- boot worker (invisible, one shot while sbh_booted is unset): adds the journal entry that drives the weekly pulse ----
+	flowcontainer = {
+		datamodel = "%(boot_sel)s"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_boot_a
+					trigger_on_create = yes
+					on_start = "%(boot_call)s"
+				}
+			}
+		}
+	}
+}
+""" % dict(white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call)
+
+# ---------------- journal widget ----------------
+je = ["flowcontainer = {",
+      "\tname = \"sbh_panel\"",
+      "\tdirection = vertical",
+      "\tparentanchor = hcenter",
+      "\tignoreinvisible = yes",
+      "\tvisible = \"[JournalEntry.GetCountry.IsValid]\"",
+      "\tspacing = 4",
+      "\tmargin = { 0 5 }",
+      "",
+      "\tdivider_clean = {}",
+      "",
+      "\ttextbox = {",
+      "\t\tminimumsize = { 488 -1 }", "\t\tmaximumsize = { 488 -1 }", "\t\tmultiline = yes", "\t\tautoresize = yes",
+      "\t\talign = left|nobaseline", "\t\tfontsize = 16", "\t\ttext = \"sbh_je_text\"", "\t}",
+      "",
+      "\tbutton = {",
+      "\t\tsize = { 220 30 }", "\t\tusing = default_button", "\t\tusing = select_button_sound",
+      "\t\tonclick = \"[GetVariableSystem.Set('sbh_open', 'yes')]\"",
+      "\t\ttextbox = { parentanchor = center size = { 210 28 } text = \"sbh_je_open\" align = center|nobaseline fontsize = 14 }",
+      "\t}"]
+if not PROD:
+    for name, key in (("sbh_dev_fake600", "sbh_dev_fake_label"), ("sbh_dev_reset", "sbh_dev_reset_label")):
+        je += ["",
+               "\tbutton = {",
+               "\t\tsize = { 320 30 }", "\t\tusing = default_button", "\t\tusing = select_button_sound",
+               "\t\tonclick = \"[GetScriptedGui('%s').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]\"" % name,
+               "\t\ttextbox = { parentanchor = center size = { 310 28 } text = \"%s\" align = center|nobaseline fontsize = 12 }" % key,
+               "\t}"]
+je += ["", "\ttextbox = {", "\t\tminimumsize = { 488 -1 }", "\t\tmaximumsize = { 488 -1 }", "\t\tautoresize = yes", "\t\talign = left|nobaseline",
+       "\t\tfontsize = 11", "\t\traw_text = \"Statistics: Budget History %s\"" % BUILD, "\t}", "}"]
+files["gui/sbh_widgets.gui"] = "# Budget History journal widget (generated; shape copied from Trade Lab's tl_scorecard)\n" + "\n".join(je) + "\n"
+
+# ---------------- localization ----------------
+LOC = {}
+def yexpr(var):
+    """year without a thousands separator: century as text, the rest a small number (Trade Lab's date_key trick), years 1800..1999."""
+    y = PV(var)
+    return ("[SelectLocalization(LessThan_CFixedPoint(%s, '(CFixedPoint)1899.5'), 'sbh_y18_%s', "
+            "SelectLocalization(LessThan_CFixedPoint(%s, '(CFixedPoint)1909.5'), 'sbh_y190_%s', 'sbh_y19_%s'))]") % (y, var, y, var, var)
+YVARS = [A("y", i) for i in range(NSLOT)] + ["sbh_a_ylast"]
+for var in YVARS:
+    y = PV(var)
+    LOC["sbh_y18_" + var] = "18[Subtract_CFixedPoint(%s, '(CFixedPoint)1800')|0]" % y
+    LOC["sbh_y190_" + var] = "190[Subtract_CFixedPoint(%s, '(CFixedPoint)1900')|0]" % y
+    LOC["sbh_y19_" + var] = "19[Subtract_CFixedPoint(%s, '(CFixedPoint)1900')|0]" % y
+
+def money(expr):
+    return "@money![%s|K]" % expr
+
+LOC.update({
+    "je_sbh_history": "Budget history",
+    "je_sbh_history_reason": "Keeps a weekly record of what your government earns and spends, for the whole game. Build %s." % BUILD,
+    "sbh_je_text": "Every week this writes down how much money your government earned and how much it spent. Open the history to see the ups and downs over the years.",
+    "sbh_je_open": "Open budget history",
+    "sbh_title": "Budget history",
+    "sbh_view_all": "All time",
+    "sbh_view_rec": "Last 2 years",
+    "sbh_sub_all": "Tracking since %s · each column covers [%s|0] week(s)" % (yexpr("sbh_a_y_0"), PV("sbh_a_w")),
+    "sbh_sub_rec": "Last 104 weeks · each column is one week",
+    "sbh_thisweek": "This week: revenue %s · cost %s · net %s" % (
+        money(PV("sbh_r_r_103")), money(PV("sbh_r_c_103")),
+        money("Subtract_CFixedPoint(%s, %s)" % (PV("sbh_r_r_103"), PV("sbh_r_c_103")))),
+    "sbh_net_label": "Net",
+    "sbh_empty": "Collecting the first week…",
+    "sbh_x_left": "[SelectLocalization(%s, 'sbh_x_rec_left', 'sbh_x_all_left')]" % REC,
+    "sbh_x_right": "[SelectLocalization(%s, 'sbh_x_rec_right', 'sbh_x_all_right')]" % REC,
+    "sbh_x_all_left": yexpr("sbh_a_y_0"),
+    "sbh_x_all_right": yexpr("sbh_a_ylast"),
+    "sbh_x_rec_left": "2 years ago",
+    "sbh_x_rec_right": "This week",
+    "sbh_leg_rev": "Money earned",
+    "sbh_leg_cost": "Money spent",
+    "sbh_leg_net": "Green strip: earned more than spent. Red below the line: spent more than earned.",
+    "sbh_note": "Every number is per week. Bars are drawn against the biggest value in the picture.",
+    "sbh_launcher_label": "History",
+    "sbh_launcher_tooltip": "#BOLD Budget history#!\\nYour weekly revenue and cost over the whole game.",
+    "sbh_launcher_move_tooltip": "Drag here to move the history button.",
+    "sbh_launcher_move_label": "MOVE",
+    "sbh_dev_fake_label": "TEST ONLY: fake 600 weeks (use on a throwaway save)",
+    "sbh_dev_reset_label": "TEST ONLY: erase history (use on a throwaway save)",
+})
+for i in range(NSLOT):
+    ar, ac = PV(A("r", i)), PV(A("c", i))
+    rr, rc = PV(R("r", i)), PV(R("c", i))
+    tail = lambda r, c: "\\nRevenue %s\\nCost %s\\nNet %s" % (money(r), money(c), money("Subtract_CFixedPoint(%s, %s)" % (r, c)))
+    LOC["sbh_ta_%d" % i] = "%s · [%s|0] weeks (average per week)%s" % (yexpr(A("y", i)), PV("sbh_a_w"), tail(ar, ac))
+    n = NSLOT - 1 - i
+    head = "This week" if n == 0 else ("1 week ago" if n == 1 else "%d weeks ago" % n)
+    LOC["sbh_tr_%d" % i] = head + tail(rr, rc)
+
+def loc_text():
+    out = ["l_english:"]
+    for k, v in LOC.items():
+        out.append(' %s:0 "%s"' % (k, v.replace('"', '\\"')))
+    return "\n".join(out) + "\n"
+files["localization/english/sbh_l_english.yml"] = loc_text()
+
+# ---------------- writer ----------------
+def write_file(root, rel, text):
+    path = os.path.join(root, rel.replace("/", os.sep))
+    data = text.encode("utf-8") if rel in RAW else (BOM + text).encode("utf-8")
+    if "\r" in text:
+        raise SystemExit("CR in " + rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return False
+        with open(path, "r+b") as f:       # in place: hot reload only sees modified files, never delete/recreate
+            f.write(data)
+            f.truncate()
+    else:
+        with open(path, "wb") as f:
+            f.write(data)
+    return True
+
+if __name__ == "__main__":
+    changed = [r for r, t in files.items() if write_file(TARGET, r, t)]
+    print("%s build %s: %d files, %d written%s" % ("prod" if PROD else "main", BUILD, len(files), len(changed), "".join("\n  " + c for c in changed)))

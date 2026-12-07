@@ -1,0 +1,70 @@
+﻿window = {
+	visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
+	layer = top
+	name = "sbh_button"
+	parentanchor = bottom|right
+	position = { -380 -180 }
+	size = { 112 58 }
+	allow_outside = yes
+	movable = yes
+	using = Animation_ShowHide_Quick
+
+	widget = {
+		parentanchor = top
+		position = { 0 0 }
+		size = { 112 16 }
+		tooltip = "sbh_launcher_move_tooltip"
+		alpha = 0.95
+		alwaystransparent = no
+
+		background = {
+			texture = "gfx/interface/backgrounds/white.dds"
+			color = { 0.25 0.33 0.34 0.78 }
+		}
+
+		textbox = {
+			size = { 112 16 }
+			text = "sbh_launcher_move_label"
+			align = center|nobaseline
+			fontsize = 10
+			fontsize_min = 8
+		}
+	}
+
+	button = {
+		name = "sbh_launcher_button"
+		parentanchor = bottom
+		position = { 8 -2 }
+		size = { 96 40 }
+		tooltip = "sbh_launcher_tooltip"
+		onclick = "[GetVariableSystem.Set('sbh_open', 'yes')]"
+		using = default_button
+		using = maplens_generic_sound
+
+		textbox = {
+			position = { 0 0 }
+			size = { 96 40 }
+			text = "sbh_launcher_label"
+			align = center|nobaseline
+			fontsize = 15
+			fontsize_min = 10
+			elide = right
+		}
+	}
+
+	# ---- boot worker (invisible, one shot while sbh_booted is unset): adds the journal entry that drives the weekly pulse ----
+	flowcontainer = {
+		datamodel = "[DataModelRepeatedItem(Select_int32(Not(GetPlayer.MakeScope.Var('sbh_booted').IsSet), '(int32)1', '(int32)0'))]"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_boot_a
+					trigger_on_create = yes
+					on_start = "[GetScriptedGui('sbh_boot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+		}
+	}
+}

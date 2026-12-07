@@ -1,0 +1,30 @@
+﻿je_sbh_history = {
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+	group = je_group_internal_affairs
+	transferable = no
+	can_revolution_inherit = no
+	activation_description = {
+		always = yes
+	}
+	possible = {
+		is_player = yes
+	}
+	complete = {
+		always = no
+	}
+	weight = 100
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	on_weekly_pulse = {
+		effect = {
+			if = {
+				limit = { is_player = yes }
+				sbh_week = yes
+			}
+		}
+	}
+	widget = {
+		gui = "gui/sbh_widgets.gui"
+		name = "sbh_panel"
+		container = "custom_widget_container_4"
+	}
+}

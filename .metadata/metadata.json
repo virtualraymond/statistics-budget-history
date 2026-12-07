@@ -1,0 +1,21 @@
+{
+  "name": "Statistics: Budget History",
+  "id": "raymond.statistics_budget_history",
+  "version": "0.1.0",
+  "supported_game_version": "1.15.*",
+  "short_description": "Adds a Budget History window (weekly revenue, cost and net, kept for the whole game) to the Statistics mod.",
+  "tags": [
+    "Utilities"
+  ],
+  "relationships": [
+    {
+      "rel_type": "load_after",
+      "id": "3429587193",
+      "display_name": "Statistics",
+      "resource_type": "mod"
+    }
+  ],
+  "game_custom_data": {
+    "multiplayer_synchronized": true
+  }
+}

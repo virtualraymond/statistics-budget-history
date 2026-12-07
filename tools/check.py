@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Consistency checks over the generated files of Statistics: Budget History.
+
+  python tools/check.py [DIR] [--prod]     DIR defaults to the repo root; exit code 1 when a check fails
+Checks: brace balance; every loc key used exists; every scripted effect / trigger / scripted GUI referenced is defined;
+no debug_log and no dev (TEST ONLY) names in a --prod target; 104 columns per view (widgets and tooltip keys) present;
+reserved spare names present; BOM on game files.
+Stdlib only.
+"""
+import os
+import re
+import sys
+
+NSLOT = 104
+args = [a for a in sys.argv[1:]]
+PROD = "--prod" in args
+args = [a for a in args if a != "--prod"]
+ROOT = args[0] if args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+errors = []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def read(rel):
+    p = os.path.join(ROOT, rel.replace("/", os.sep))
+    with open(p, "rb") as f:
+        raw = f.read()
+    if not raw.startswith(b"\xef\xbb\xbf") and not rel.endswith(".json"):
+        err("%s: missing UTF-8 BOM" % rel)
+    return raw.decode("utf-8-sig")
+
+
+def strip_comments(t):
+    return re.sub(r"(?m)#.*$", "", t)
+
+
+game_files = []
+for dp, dn, fn in os.walk(ROOT):
+    if ".git" in dp.split(os.sep) or "tools" in os.path.relpath(dp, ROOT).split(os.sep):
+        continue
+    for f in fn:
+        if f.endswith((".txt", ".gui", ".yml")):
+            game_files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, "/"))
+texts = {r: read(r) for r in game_files}
+
+# brace balance (strings with braces inside quotes are not used in script; GUI strings use [] only)
+for rel, t in texts.items():
+    if rel.endswith(".yml"):
+        continue
+    body = re.sub(r'"[^"\n]*"', '""', strip_comments(t))
+    if body.count("{") != body.count("}"):
+        err("%s: brace imbalance %d vs %d" % (rel, body.count("{"), body.count("}")))
+    depth = 0
+    for ch in body:
+        depth += (ch == "{") - (ch == "}")
+        if depth < 0:
+            err("%s: closing brace before opening" % rel)
+            break
+
+# definitions
+fx_text = texts["common/scripted_effects/sbh_effects.txt"]
+fx_defs = set(re.findall(r"(?m)^(sbh_[a-z0-9_]+) = \{", fx_text))
+tr_defs = set(re.findall(r"(?m)^(sbh_[a-z0-9_]+) = \{", texts["common/scripted_triggers/sbh_triggers.txt"]))
+sg_defs = set(re.findall(r"(?m)^(sbh_[a-z0-9_]+) = \{", texts["common/scripted_guis/sbh_sguis.txt"]))
+loc_text = texts["localization/english/sbh_l_english.yml"]
+loc_keys = re.findall(r"(?m)^ ([A-Za-z0-9_]+):0 \"", loc_text)
+loc_defs = set(loc_keys)
+if len(loc_keys) != len(loc_defs):
+    err("duplicate localization keys")
+if not loc_text.startswith("l_english:"):
+    err("localization must start with l_english:")
+
+# effect calls: `name = yes` inside scripted effects / journal entry / scripted GUIs
+call_re = re.compile(r"\b(sbh_[a-z0-9_]+) = yes\b")
+for rel in ("common/scripted_effects/sbh_effects.txt", "common/journal_entries/sbh_journal.txt", "common/scripted_guis/sbh_sguis.txt"):
+    for name in set(call_re.findall(strip_comments(texts[rel]))):
+        if name not in fx_defs:
+            err("%s: effect %s is called but not defined" % (rel, name))
+
+# scripted GUIs executed from GUI files
+for rel in texts:
+    if rel.endswith(".gui"):
+        for name in set(re.findall(r"GetScriptedGui\('([a-z0-9_]+)'\)", texts[rel])):
+            if name not in sg_defs:
+                err("%s: scripted GUI %s is not defined" % (rel, name))
+
+# journal entry key and scripted widgets
+je = texts["common/journal_entries/sbh_journal.txt"]
+if "je_sbh_history" not in je:
+    err("journal entry je_sbh_history missing")
+for m in re.finditer(r"(gui/[a-z_]+\.gui) = ([a-z_]+)", texts["gui/scripted_widgets/sbh_gui.txt"]):
+    rel, name = m.groups()
+    if rel not in texts:
+        err("scripted widget file %s missing" % rel)
+    elif not re.search(r'name = "%s"' % name, texts[rel]):
+        err("%s has no widget named %s" % (rel, name))
+if 'gui = "gui/sbh_widgets.gui"' not in je or 'name = "sbh_panel"' not in texts["gui/sbh_widgets.gui"]:
+    err("journal widget gui/name mismatch")
+
+# loc keys used in GUI files / loc itself
+used = set()
+for rel, t in texts.items():
+    if rel.endswith(".gui"):
+        for m in re.finditer(r'\b(?:text|tooltip)\s*=\s*"([A-Za-z0-9_]+)"', t):
+            used.add((rel, m.group(1)))
+        for ln in t.splitlines():
+            if "SelectLocalization(" in ln:
+                ln = re.sub(r"(Var|HasValue|Exists|Set|Clear)\('[^']*'", "", ln)
+                for k in re.findall(r"'(sbh_[A-Za-z0-9_]+)'", ln):
+                    used.add((rel, k))
+for m in re.finditer(r"'(sbh_[A-Za-z0-9_]+)'", re.sub(r"(Var|HasValue)\('[^']*'", "", loc_text)):
+    k = m.group(1)
+    if k.startswith(("sbh_y", "sbh_x_", "sbh_sub_")):
+        used.add(("loc", k))
+for m in re.finditer(r'raw_text', ''):
+    pass
+for rel, k in used:
+    if k not in loc_defs and not re.match(r"^(sbh_.*)$", k) is None:
+        err("%s: loc key %s not defined" % (rel, k))
+    elif k not in loc_defs:
+        err("%s: loc key %s not defined" % (rel, k))
+for k in ("je_sbh_history", "je_sbh_history_reason"):
+    if k not in loc_defs:
+        err("loc key %s missing" % k)
+
+# 104 columns per view
+win = texts["gui/sbh_window.gui"]
+cols = re.findall(r'name = "sbh_col_(\d+)"', win)
+if sorted(int(c) for c in cols) != list(range(NSLOT)):
+    err("window must contain exactly columns 0..103 once (found %d)" % len(cols))
+for i in range(NSLOT):
+    for pre in ("sbh_ta_", "sbh_tr_"):
+        if pre + str(i) not in loc_defs:
+            err("missing tooltip key %s%d" % (pre, i))
+        if 'tooltip = "%s%d"' % (pre, i) not in win:
+            err("window does not use tooltip %s%d" % (pre, i))
+    for var in ("sbh_a_y_%d" % i,):
+        for pre in ("sbh_y18_", "sbh_y190_", "sbh_y19_"):
+            if pre + var not in loc_defs:
+                err("missing year key %s%s" % (pre, var))
+# every variable the GUI reads exists in the init list (520 slot variables + meta)
+init_vars = set(re.findall(r"set_variable = \{ name = (sbh_[a-z0-9_]+) value", fx_text.split("sbh_recent = {")[0]))
+for rel, t in texts.items():
+    if rel.endswith((".gui", ".yml")):
+        for v in set(re.findall(r"Var\('(sbh_[a-z0-9_]+)'\)", t)):
+            if v not in init_vars and v not in ("sbh_booted",):
+                err("%s reads %s which sbh_init never sets" % (rel, v))
+slot_inits = [v for v in init_vars if re.match(r"sbh_(a_[rcy]|r_[rc])_\d+$", v)]
+if len(slot_inits) != 520:
+    err("sbh_init sets %d slot variables, expected 520" % len(slot_inits))
+
+# reserved names
+for i in range(1, 11):
+    if "sbh_fx%02d" % i not in fx_defs:
+        err("reserved effect sbh_fx%02d missing" % i)
+for i in range(1, 6):
+    if "sbh_trx%02d" % i not in tr_defs:
+        err("reserved trigger sbh_trx%02d missing" % i)
+if "sbh_step" not in fx_defs or "sbh_week" not in fx_defs:
+    err("sbh_step / sbh_week missing")
+
+# prod / main differences
+joined = "\n".join(texts.values())
+if PROD:
+    if "debug_log" in joined:
+        err("debug_log found in a --prod target")
+    for bad in ("sbh_dev_", "sbh_fake_run", "sbh_reset_all", "TEST ONLY"):
+        if bad in joined:
+            err("dev name %s found in a --prod target" % bad)
+else:
+    for need in ("debug_log = \"sbh WEEK", "debug_log = \"sbh START", "debug_log = \"sbh MERGE", "debug_log = \"sbh FAKE", "sbh_dev_fake600", "sbh_dev_reset"):
+        if need not in joined:
+            err("main build lacks %s" % need)
+
+for e in errors:
+    print("FAIL:", e)
+print("check %s (%s): %d problems" % (ROOT, "prod" if PROD else "main", len(errors)))
+sys.exit(1 if errors else 0)

@@ -1,0 +1,55 @@
+﻿# Budget History journal widget (generated; shape copied from Trade Lab's tl_scorecard)
+flowcontainer = {
+	name = "sbh_panel"
+	direction = vertical
+	parentanchor = hcenter
+	ignoreinvisible = yes
+	visible = "[JournalEntry.GetCountry.IsValid]"
+	spacing = 4
+	margin = { 0 5 }
+
+	divider_clean = {}
+
+	textbox = {
+		minimumsize = { 488 -1 }
+		maximumsize = { 488 -1 }
+		multiline = yes
+		autoresize = yes
+		align = left|nobaseline
+		fontsize = 16
+		text = "sbh_je_text"
+	}
+
+	button = {
+		size = { 220 30 }
+		using = default_button
+		using = select_button_sound
+		onclick = "[GetVariableSystem.Set('sbh_open', 'yes')]"
+		textbox = { parentanchor = center size = { 210 28 } text = "sbh_je_open" align = center|nobaseline fontsize = 14 }
+	}
+
+	button = {
+		size = { 320 30 }
+		using = default_button
+		using = select_button_sound
+		onclick = "[GetScriptedGui('sbh_dev_fake600').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		textbox = { parentanchor = center size = { 310 28 } text = "sbh_dev_fake_label" align = center|nobaseline fontsize = 12 }
+	}
+
+	button = {
+		size = { 320 30 }
+		using = default_button
+		using = select_button_sound
+		onclick = "[GetScriptedGui('sbh_dev_reset').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		textbox = { parentanchor = center size = { 310 28 } text = "sbh_dev_reset_label" align = center|nobaseline fontsize = 12 }
+	}
+
+	textbox = {
+		minimumsize = { 488 -1 }
+		maximumsize = { 488 -1 }
+		autoresize = yes
+		align = left|nobaseline
+		fontsize = 11
+		raw_text = "Statistics: Budget History v0.1.0 12:17"
+	}
+}

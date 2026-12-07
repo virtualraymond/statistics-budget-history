@@ -1,0 +1,25 @@
+﻿sbh_boot = {
+	scope = country
+	is_shown = { NOT = { has_variable = sbh_booted } }
+	effect = {
+		set_variable = { name = sbh_booted value = 1 }
+		if = {
+			limit = { NOT = { has_journal_entry = je_sbh_history } }
+			add_journal_entry = { type = je_sbh_history }
+		}
+	}
+}
+
+sbh_dev_fake600 = {
+	scope = country
+	effect = {
+		sbh_fake_run = yes
+	}
+}
+
+sbh_dev_reset = {
+	scope = country
+	effect = {
+		sbh_reset_all = yes
+	}
+}

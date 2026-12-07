@@ -530,6 +530,10 @@ sbh_init = {
 	set_variable = { name = sbh_a_mx value = 0 }
 	set_variable = { name = sbh_a_nx value = 0 }
 	set_variable = { name = sbh_a_ylast value = 0 }
+	set_variable = { name = sbh_a_ppm value = 0 }
+	set_variable = { name = sbh_r_ppm value = 0 }
+	set_variable = { name = sbh_a_npm value = 0 }
+	set_variable = { name = sbh_r_npm value = 0 }
 	set_variable = { name = sbh_a_yo value = 0 }
 	set_variable = { name = sbh_r_cnt value = 0 }
 	set_variable = { name = sbh_r_mx value = 0 }
@@ -547,6 +551,10 @@ sbh_init = {
 	set_variable = { name = sbh_a_nx value = 1 }
 	set_variable = { name = sbh_r_mx value = 1 }
 	set_variable = { name = sbh_r_nx value = 1 }
+	set_variable = { name = sbh_a_ppm value = 19000000 }
+	set_variable = { name = sbh_r_ppm value = 19000000 }
+	set_variable = { name = sbh_a_npm value = 4000000 }
+	set_variable = { name = sbh_r_npm value = 4000000 }
 	if = {
 		limit = { game_date >= 1918.1.1 }
 		if = {
@@ -17072,6 +17080,10 @@ sbh_stats = {
 		limit = { var:sbh_t_d > var:sbh_r_nx }
 		set_variable = { name = sbh_r_nx value = var:sbh_t_d }
 	}
+	set_variable = { name = sbh_a_ppm value = { value = 19000000 divide = var:sbh_a_mx } }
+	set_variable = { name = sbh_a_npm value = { value = 4000000 divide = var:sbh_a_nx } }
+	set_variable = { name = sbh_r_ppm value = { value = 19000000 divide = var:sbh_r_mx } }
+	set_variable = { name = sbh_r_npm value = { value = 4000000 divide = var:sbh_r_nx } }
 }
 
 sbh_step = {

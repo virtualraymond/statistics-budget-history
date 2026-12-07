@@ -28,22 +28,6 @@ flowcontainer = {
 		textbox = { parentanchor = center size = { 210 28 } text = "sbh_je_open" align = center|nobaseline fontsize = 14 }
 	}
 
-	button = {
-		size = { 320 30 }
-		using = default_button
-		using = select_button_sound
-		onclick = "[GetScriptedGui('sbh_dev_fake600').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-		textbox = { parentanchor = center size = { 310 28 } text = "sbh_dev_fake_label" align = center|nobaseline fontsize = 12 }
-	}
-
-	button = {
-		size = { 320 30 }
-		using = default_button
-		using = select_button_sound
-		onclick = "[GetScriptedGui('sbh_dev_reset').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
-		textbox = { parentanchor = center size = { 310 28 } text = "sbh_dev_reset_label" align = center|nobaseline fontsize = 12 }
-	}
-
 	textbox = {
 		minimumsize = { 488 -1 }
 		maximumsize = { 488 -1 }

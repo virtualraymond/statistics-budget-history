@@ -9,17 +9,3 @@
 		}
 	}
 }
-
-sbh_dev_fake600 = {
-	scope = country
-	effect = {
-		sbh_fake_run = yes
-	}
-}
-
-sbh_dev_reset = {
-	scope = country
-	effect = {
-		sbh_reset_all = yes
-	}
-}

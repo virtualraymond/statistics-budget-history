@@ -238,7 +238,50 @@ def replay(paths):
             bad += 1
             print("MISMATCH %s %s wk=%d %s: sim %s log %s" % (tag, d, wk, problems, got, want))
     print("replayed %d weeks, %d mismatches" % (checked, bad))
-    return 1 if bad else 0
+    pbad = pairs_check(events)
+    return 1 if (bad or pbad) else 0
+
+
+def pairs_check(events):
+    """Week-to-week check that needs no START line (logs rotate after a few minutes at speed):
+    counters advance correctly and the open-column average is the running mean of R and C."""
+    prev = None
+    checked = bad = 0
+    for kind, m in events:
+        if kind != "L":
+            prev = None
+            continue
+        tag, d, R, C, wk, n, w, k, cols, ar, ac, amx, anx, rmx, rnx = m.groups()
+        cur = dict(wk=int(wk), n=int(n), w=int(w), k=int(k), cols=int(cols), R=float(R), C=float(C), ar=float(ar), ac=float(ac),
+                   rmx=float(rmx), d=d)
+        if prev and cur["wk"] == prev["wk"] + 1:
+            checked += 1
+            probs = []
+            merged = cur["w"] == prev["w"] * 2
+            if cur["w"] not in (prev["w"], prev["w"] * 2):
+                probs.append("w")
+            pk = prev["k"]
+            if cur["k"] == 0:          # the week closed the column
+                if pk != cur["w"] - 1 and not merged:
+                    probs.append("k")
+                if not merged and cur["n"] != prev["n"] + 1:
+                    probs.append("n")
+            elif cur["k"] != pk + 1:
+                probs.append("k")
+            exp_r = (prev["ar"] * pk + cur["R"]) / (pk + 1)
+            exp_c = (prev["ac"] * pk + cur["C"]) / (pk + 1)
+            if abs(exp_r - cur["ar"]) > 0.01 or abs(exp_c - cur["ac"]) > 0.01:
+                probs.append("ar/ac")
+            if cur["cols"] != cur["n"] + (1 if cur["k"] > 0 else 0):
+                probs.append("cols")
+            if cur["rmx"] + 0.01 < max(cur["R"], cur["C"]):
+                probs.append("rmx")
+            if probs:
+                bad += 1
+                print("PAIR MISMATCH %s wk=%d %s" % (cur["d"], cur["wk"], probs))
+        prev = cur
+    print("week-to-week checks: %d pairs, %d mismatches" % (checked, bad))
+    return bad
 
 
 if __name__ == "__main__":

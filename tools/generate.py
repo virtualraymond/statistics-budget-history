@@ -682,9 +682,10 @@ LOC.update({
     "sbh_launcher_tooltip": "#BOLD Budget history#!\\nYour weekly revenue and cost over the whole game.",
     "sbh_launcher_move_tooltip": "Drag here to move the history button.",
     "sbh_launcher_move_label": "MOVE",
-    "sbh_dev_fake_label": "TEST ONLY: fake 600 weeks (use on a throwaway save)",
-    "sbh_dev_reset_label": "TEST ONLY: erase history (use on a throwaway save)",
 })
+if not PROD:
+    LOC["sbh_dev_fake_label"] = "TEST ONLY: fake 600 weeks (use on a throwaway save)"
+    LOC["sbh_dev_reset_label"] = "TEST ONLY: erase history (use on a throwaway save)"
 for i in range(NSLOT):
     ar, ac = PV(A("r", i)), PV(A("c", i))
     rr, rc = PV(R("r", i)), PV(R("c", i))

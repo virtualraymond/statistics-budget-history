@@ -7,7 +7,7 @@ is deleted and written again (or a brand-new file) is missed until the game rest
 - NEVER run `git checkout`, `git switch`, `git reset --hard`, `git stash`, `git restore`, `git merge`
   or `git pull` in this live folder. They replace files instead of modifying them.
 - NEVER `rm` / `rm -rf` generated folders or files.
-- This live folder = branch `main` WITH log lines (what Raymond tests). `prod` (no log lines, no dev buttons) is a git worktree
+- This live folder = branch `main` WITH log lines (what Raymond tests AND plays: never deploy it with `--dev`, see below). `prod` (no log lines, no dev effects) is a git worktree
   OUTSIDE mod/: `C:\Users\virtu.RAYMONDPC\OneDrive\Documents\Paradox Interactive\Victoria 3\statistics_budget_history_prod`.
 - Edit `tools/generate.py`, never generated files. Deploy: `C:\Python313\python.exe tools\generate.py` here (writes in place, only changed files),
   and `... tools\generate.py --target <prod worktree> --prod` there. Run `tools\check.py` (and `--prod` on the worktree) and `tools\sbh_sim.py --selftest`
@@ -31,7 +31,13 @@ is deleted and written again (or a brand-new file) is missed until the game rest
 - Effects `sbh_fx01` .. `sbh_fx10` (empty bodies).
 - Triggers `sbh_trx01` .. `sbh_trx05` (`always = no`).
 - Used effect names: sbh_init, sbh_recent, sbh_open, sbh_merge, sbh_close, sbh_stats, sbh_step, sbh_week (all builds); sbh_fake_run, sbh_reset_all (main only).
-- Scripted GUIs: sbh_boot (all builds), sbh_dev_fake600, sbh_dev_reset (main only).
+- Scripted GUIs: sbh_boot, sbh_poolfix (all builds); sbh_dev_fake600, sbh_dev_reset, sbh_dev_ask_fake, sbh_dev_ask_reset, sbh_dev_unask_fake, sbh_dev_unask_reset (main only).
+- Variables outside sbh_init: sbh_booted, sbh_pool_drop (set by sbh_poolfix), old probes sbh_p_fi/fe/g/n/o (removed by sbh_poolfix), sbh_ask_fake / sbh_ask_reset (first click of a TEST ONLY button, main only).
+
+## TEST ONLY buttons (since v0.4.7)
+The two dev buttons (fake 600 weeks, erase history) are NOT drawn unless the generator runs with `--dev` (then check with `check.py --dev`).
+Their effects and scripted GUIs are always in the main build, so `--dev` on/off only rewrites GUI + localization files (hot reloads).
+Each button needs two clicks within 4 seconds. Never leave a `--dev` build in the live folder or commit one: Raymond plays this folder on his real save.
 
 ## Agree on a design before any non-minor change
 Raymond's standing rule: before any change that is not minor, propose the design and wait for his agreement, with evidence

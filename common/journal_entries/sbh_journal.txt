@@ -9,9 +9,6 @@
 	possible = {
 		is_player = yes
 	}
-	complete = {
-		always = no
-	}
 	weight = 100
 	should_be_pinned_by_default_uninvolved_or_context = yes
 	on_weekly_pulse = {

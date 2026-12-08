@@ -2,14 +2,18 @@
 """Statistics: Budget History generator. The only hand-written source for mod files (besides README/CLAUDE.md).
 Writes every generated file in place, only when its content changed (hot reload: never delete/recreate).
 
-Usage: python tools\\generate.py [--target DIR] [--prod]
+Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
   --target DIR   output root (default: repo root containing tools/)
-  --prod         omit every debug_log line and the dev (TEST ONLY) buttons / scripted GUIs / effects
+  --prod         omit every debug_log line and the dev (TEST ONLY) scripted GUIs / effects
+  --dev          (not with --prod) also draw the two TEST ONLY buttons in the journal entry (each needs two clicks).
+                 Since v0.4.7 they are hidden by default, because the main build is the one played on the real save.
+                 Their effects and scripted GUIs are always defined in the main build, so switching --dev on or off
+                 only changes GUI and localization files (hot reloads).
 """
 import os, sys, json
 
-BUILD = "v0.4.6 09:04"
-STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.4.7 10:59"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 _a = sys.argv[1:]
@@ -25,6 +29,9 @@ def _opt(name, has_val=True):
     return None
 TARGET = _opt("--target") or REPO
 PROD = bool(_opt("--prod", False))
+DEV = bool(_opt("--dev", False))
+if DEV and PROD:
+    sys.exit("--dev cannot be combined with --prod")
 if _a:
     sys.exit("unknown arguments: %s" % _a)
 
@@ -81,7 +88,7 @@ META_VARS = ["sbh_wb%d" % k for k in range(NBITS)] + ["sbh_a_n", "sbh_a_w", "sbh
 
 # ---------------- metadata ----------------
 files[".metadata/metadata.json"] = json.dumps({
-    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.3.1",
+    "name": "Statistics: Budget History", "id": MOD_ID, "version": BUILD.split()[0].lstrip("v"),
     "supported_game_version": "1.15.*",
     "short_description": "Adds a Budget History window (weekly revenue, cost and net, kept for the whole game) to the Statistics mod.",
     "tags": ["Utilities"],
@@ -101,9 +108,6 @@ files["common/journal_entries/sbh_journal.txt"] = """je_sbh_history = {
 	}
 	possible = {
 		is_player = yes
-	}
-	complete = {
-		always = no
 	}
 	weight = 100
 	should_be_pinned_by_default_uninvolved_or_context = yes
@@ -439,22 +443,48 @@ sg = """sbh_boot = {
 	}
 }
 """
+DEV_ASK = ("fake", "reset")
 if not PROD:
     sg += """
 sbh_dev_fake600 = {
 	scope = country
+	is_valid = { has_variable = sbh_ask_fake }
 	effect = {
+		remove_variable = sbh_ask_fake
 		sbh_fake_run = yes
 	}
 }
 
 sbh_dev_reset = {
 	scope = country
+	is_valid = { has_variable = sbh_ask_reset }
 	effect = {
+		remove_variable = sbh_ask_reset
 		sbh_reset_all = yes
 	}
 }
 """
+    # v0.4.7: the two TEST ONLY buttons need two clicks (same pattern as Subject Buyout's zwbo_bask / zwbo_barm / zwbo_bunask):
+    # the first click sets sbh_ask_<x> (days = 60 is only a backstop), the button then reads "Click again ..." and runs the
+    # scripted GUI above; a hidden worker in the launcher window removes sbh_ask_<x> after 4 seconds.
+    for _x in DEV_ASK:
+        _other = [o for o in DEV_ASK if o != _x][0]
+        sg += """
+sbh_dev_ask_%(x)s = {
+	scope = country
+	effect = {
+		remove_variable = sbh_ask_%(o)s
+		set_variable = { name = sbh_ask_%(x)s value = 1 days = 60 }
+	}
+}
+
+sbh_dev_unask_%(x)s = {
+	scope = country
+	effect = {
+		remove_variable = sbh_ask_%(x)s
+	}
+}
+""" % dict(x=_x, o=_other)
 # v0.4.6: one-off clean-up for saves that recorded weeks before v0.4.0. Those weeks counted the Investment Pool Transfer in
 # both revenue and cost (total_income / total_expenses). Only those saves carry the main-only probe variables sbh_p_* (v0.3.2-0.3.4,
 # never removed by v0.4.0), which date the switch to early 1875 (about week 2036-2046 after the 1836 start).
@@ -801,7 +831,7 @@ content += lineswatch(CH_X, 480, GOLD) + tb(CH_X + 26, 470, 170, 20, "sbh_leg_re
 content += lineswatch(CH_X + 220, 480, RED) + tb(CH_X + 246, 470, 170, 20, "sbh_leg_cost", 12)
 content += swatch(CH_X + 440, 475, GREEN) + tb(CH_X + 456, 470, 110, 20, "sbh_leg_up", 12)
 content += swatch(CH_X + 590, 475, RED_NET) + tb(CH_X + 606, 470, 110, 20, "sbh_leg_down", 12)
-content += tb(CH_X, 498, 580, 20, "sbh_note", 12)
+content += tb(CH_X, 498, 690, 20, "sbh_note", 12)     # v0.4.7: 580 was too narrow for the sentence; the build stamp text starts near x = 800
 content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
 
 window = ["default_popup = {",
@@ -832,6 +862,27 @@ boot_sel = "[DataModelRepeatedItem(Select_int32(Not(GetPlayer.MakeScope.Var('sbh
 boot_call = "[GetScriptedGui('sbh_boot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 poolfix_sel = "[DataModelRepeatedItem(Select_int32(GetPlayer.MakeScope.Var('sbh_p_fi').IsSet, '(int32)1', '(int32)0'))]"
 poolfix_call = "[GetScriptedGui('sbh_poolfix').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+DEV_WORKERS = ""
+if DEV:
+    for _x in DEV_ASK:
+        DEV_WORKERS += """
+	# ---- v0.4.7 TEST ONLY button "%(x)s": the first click expires 4 seconds after it was made ----
+	flowcontainer = {
+		datamodel = "[DataModelRepeatedItem(Select_int32(GetPlayer.MakeScope.Var('sbh_ask_%(x)s').IsSet, '(int32)1', '(int32)0'))]"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_unask_%(x)s_a
+					trigger_on_create = yes
+					duration = 4
+					on_finish = "[GetScriptedGui('sbh_dev_unask_%(x)s').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+		}
+	}
+""" % dict(x=_x)
 files["gui/sbh_button.gui"] = """window = {
 	visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
 	layer = top
@@ -918,8 +969,8 @@ files["gui/sbh_button.gui"] = """window = {
 			}
 		}
 	}
-}
-""" % dict(white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call, poolfix_sel=poolfix_sel, poolfix_call=poolfix_call)
+%(dev_workers)s}
+""" % dict(dev_workers=DEV_WORKERS, white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call, poolfix_sel=poolfix_sel, poolfix_call=poolfix_call)
 
 # ---------------- journal widget ----------------
 je = ["flowcontainer = {",
@@ -942,14 +993,20 @@ je = ["flowcontainer = {",
       "\t\tonclick = \"[GetVariableSystem.Set('sbh_open', 'yes')]\"",
       "\t\ttextbox = { parentanchor = center size = { 210 28 } text = \"sbh_je_open\" align = center|nobaseline fontsize = 14 }",
       "\t}"]
-if not PROD:
-    for name, key in (("sbh_dev_fake600", "sbh_dev_fake_label"), ("sbh_dev_reset", "sbh_dev_reset_label")):
-        je += ["",
-               "\tbutton = {",
-               "\t\tsize = { 320 30 }", "\t\tusing = default_button", "\t\tusing = select_button_sound",
-               "\t\tonclick = \"[GetScriptedGui('%s').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]\"" % name,
-               "\t\ttextbox = { parentanchor = center size = { 310 28 } text = \"%s\" align = center|nobaseline fontsize = 12 }" % key,
-               "\t}"]
+if DEV:
+    # each TEST ONLY button is a pair: the plain one makes the first click (sbh_dev_ask_<x>), then the "Click again" one shows
+    # in its place for 4 seconds and does the work (the panel flowcontainer has ignoreinvisible = yes)
+    for x, name in (("fake", "sbh_dev_fake600"), ("reset", "sbh_dev_reset")):
+        armed = "GetPlayer.MakeScope.Var('sbh_ask_%s').IsSet" % x
+        for vis, sgui, key in (("Not(%s)" % armed, "sbh_dev_ask_%s" % x, "sbh_dev_%s_label" % x),
+                               (armed, name, "sbh_dev_%s_confirm" % x)):
+            je += ["",
+                   "\tbutton = {",
+                   "\t\tsize = { 320 30 }", "\t\tusing = default_button", "\t\tusing = select_button_sound",
+                   "\t\tvisible = \"[%s]\"" % vis,
+                   "\t\tonclick = \"[GetScriptedGui('%s').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]\"" % sgui,
+                   "\t\ttextbox = { parentanchor = center size = { 310 28 } text = \"%s\" align = center|nobaseline fontsize = 12 }" % key,
+                   "\t}"]
 je += ["", "\ttextbox = {", "\t\tminimumsize = { 488 -1 }", "\t\tmaximumsize = { 488 -1 }", "\t\tautoresize = yes", "\t\talign = left|nobaseline",
        "\t\tfontsize = 11", "\t\traw_text = \"Statistics: Budget History %s\"" % BUILD, "\t}", "}"]
 files["gui/sbh_widgets.gui"] = "# Budget History journal widget (generated; shape copied from Trade Lab's tl_scorecard)\n" + "\n".join(je) + "\n"
@@ -988,6 +1045,9 @@ LOC.update({
         money(PV("sbh_r_r_103")), money(PV("sbh_r_c_103")),
         money("Subtract_CFixedPoint(%s, %s)" % (PV("sbh_r_r_103"), PV("sbh_r_c_103")))),
     "sbh_net_label": "Net",
+    "sbh_ta_open": "[%s|0] of [%s|0] weeks so far (average per week)" % (PV("sbh_a_k"), PV("sbh_a_w")),
+    "sbh_ta_one": "1 week",
+    "sbh_ta_full": "[%s|0] weeks (average per week)" % PV("sbh_a_w"),
     "sbh_empty": "Collecting the first week…",
     "sbh_x_left": "[SelectLocalization(%s, 'sbh_x_rec_left', 'sbh_x_all_left')]" % REC,
     "sbh_x_right": "[SelectLocalization(%s, 'sbh_x_rec_right', 'sbh_x_all_right')]" % REC,
@@ -1005,14 +1065,20 @@ LOC.update({
     "sbh_launcher_move_tooltip": "Drag here to move the history button.",
     "sbh_launcher_move_label": "MOVE",
 })
-if not PROD:
+if DEV:
     LOC["sbh_dev_fake_label"] = "TEST ONLY: fake 600 weeks (use on a throwaway save)"
     LOC["sbh_dev_reset_label"] = "TEST ONLY: erase history (use on a throwaway save)"
+    LOC["sbh_dev_fake_confirm"] = "Click again to add fake weeks"
+    LOC["sbh_dev_reset_confirm"] = "Click again to erase"
 for i in range(NSLOT):
     ar, ac = PV(A("r", i)), PV(A("c", i))
     rr, rc = PV(R("r", i)), PV(R("c", i))
     tail = lambda r, c: "\\nRevenue %s\\nCost %s\\nNet %s" % (money(r), money(c), money("Subtract_CFixedPoint(%s, %s)" % (r, c)))
-    LOC["sbh_ta_%d" % i] = "%s · [%s|0] weeks (average per week)%s" % (yexpr(A("y", i)), PV("sbh_a_w"), tail(ar, ac))
+    # v0.4.7: the still-filling column says how many weeks it holds so far; "1 week" when a column is one week
+    filling = "And(EqualTo_CFixedPoint(%s, %s), GreaterThan_CFixedPoint(%s, %s))" % (PV("sbh_a_cols"), cf(i + 1), PV("sbh_a_k"), cf(0))
+    span = ("[SelectLocalization(%s, 'sbh_ta_open', SelectLocalization(EqualTo_CFixedPoint(%s, %s), 'sbh_ta_one', 'sbh_ta_full'))]"
+            % (filling, PV("sbh_a_w"), cf(1)))
+    LOC["sbh_ta_%d" % i] = "%s · %s%s" % (yexpr(A("y", i)), span, tail(ar, ac))
     n = NSLOT - 1 - i
     head = "This week" if n == 0 else ("1 week ago" if n == 1 else "%d weeks ago" % n)
     LOC["sbh_tr_%d" % i] = head + tail(rr, rc)
@@ -1045,4 +1111,4 @@ def write_file(root, rel, text):
 
 if __name__ == "__main__":
     changed = [r for r, t in files.items() if write_file(TARGET, r, t)]
-    print("%s build %s: %d files, %d written%s" % ("prod" if PROD else "main", BUILD, len(files), len(changed), "".join("\n  " + c for c in changed)))
+    print("%s build %s: %d files, %d written%s" % ("prod" if PROD else ("main+dev" if DEV else "main"), BUILD, len(files), len(changed), "".join("\n  " + c for c in changed)))

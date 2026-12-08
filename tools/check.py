@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Consistency checks over the generated files of Statistics: Budget History.
 
-  python tools/check.py [DIR] [--prod]     DIR defaults to the repo root; exit code 1 when a check fails
+  python tools/check.py [DIR] [--prod | --dev]     DIR defaults to the repo root; exit code 1 when a check fails
+  --dev: the target was generated with --dev (TEST ONLY buttons drawn); without it a main target must not draw them
 Checks: brace balance; every loc key used exists; every scripted effect / trigger / scripted GUI referenced is defined;
 no debug_log and no dev (TEST ONLY) names in a --prod target; 104 columns per view (widgets and tooltip keys) present;
 reserved spare names present; BOM on game files.
@@ -14,7 +15,8 @@ import sys
 NSLOT = 104
 args = [a for a in sys.argv[1:]]
 PROD = "--prod" in args
-args = [a for a in args if a != "--prod"]
+DEV = "--dev" in args
+args = [a for a in args if a not in ("--prod", "--dev")]
 ROOT = args[0] if args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 errors = []
 
@@ -145,7 +147,7 @@ init_vars = set(re.findall(r"set_variable = \{ name = (sbh_[a-z0-9_]+) value", f
 for rel, t in texts.items():
     if rel.endswith((".gui", ".yml")):
         for v in set(re.findall(r"Var\('(sbh_[a-z0-9_]+)'\)", t)):
-            if v not in init_vars and v not in ("sbh_booted", "sbh_p_fi"):   # sbh_p_fi: old probe, only read by the v0.4.6 pool clean-up worker
+            if v not in init_vars and v not in ("sbh_booted", "sbh_p_fi", "sbh_ask_fake", "sbh_ask_reset"):   # sbh_p_fi: old probe, only read by the v0.4.6 pool clean-up worker
                 err("%s reads %s which sbh_init never sets" % (rel, v))
 slot_inits = [v for v in init_vars if re.match(r"sbh_(a_[rcy]|r_[rc])_\d+$", v)]
 if len(slot_inits) != 520:
@@ -158,6 +160,17 @@ for i in range(1, 11):
 for i in range(1, 6):
     if "sbh_trx%02d" % i not in tr_defs:
         err("reserved trigger sbh_trx%02d missing" % i)
+# v0.4.7: `complete` is not a journal entry key in 1.15.3 (parse error at every launch)
+if re.search(r"(?m)^\s*complete = ", je):
+    err("journal entry uses the removed key `complete`")
+# the TEST ONLY effects may only run from their click-twice scripted GUIs (is_valid needs the first click's variable)
+if not PROD:
+    sgt = texts["common/scripted_guis/sbh_sguis.txt"]
+    blocks = dict(re.findall(r"(?ms)^(sbh_[a-z0-9_]+) = \{\n(.*?)^\}", sgt))
+    for fxn, ask in (("sbh_fake_run", "sbh_ask_fake"), ("sbh_reset_all", "sbh_ask_reset")):
+        users = [n for n, body in blocks.items() if ("%s = yes" % fxn) in body]
+        if len(users) != 1 or ("is_valid = { has_variable = %s }" % ask) not in blocks[users[0]] or ("remove_variable = %s" % ask) not in blocks[users[0]]:
+            err("%s must be called from exactly one scripted GUI guarded by has_variable %s" % (fxn, ask))
 if "sbh_step" not in fx_defs or "sbh_week" not in fx_defs:
     err("sbh_step / sbh_week missing")
 
@@ -166,15 +179,23 @@ joined = "\n".join(texts.values())
 if PROD:
     if "debug_log" in joined:
         err("debug_log found in a --prod target")
-    for bad in ("sbh_dev_", "sbh_fake_run", "sbh_reset_all", "TEST ONLY"):
+    for bad in ("sbh_dev_", "sbh_fake_run", "sbh_reset_all", "TEST ONLY", "sbh_ask_", "sbh_unask_"):
         if bad in joined:
             err("dev name %s found in a --prod target" % bad)
 else:
-    for need in ("debug_log = \"sbh WEEK", "debug_log = \"sbh START", "debug_log = \"sbh MERGE", "debug_log = \"sbh FAKE", "sbh_dev_fake600", "sbh_dev_reset"):
+    for need in ("debug_log = \"sbh WEEK", "debug_log = \"sbh START", "debug_log = \"sbh MERGE", "debug_log = \"sbh FAKE", "sbh_dev_fake600", "sbh_dev_reset",
+                 "sbh_dev_ask_fake", "sbh_dev_ask_reset", "sbh_dev_unask_fake", "sbh_dev_unask_reset") + (
+                 ("sbh_dev_fake_confirm", "sbh_dev_reset_confirm", "sbh_unask_fake_a", "sbh_unask_reset_a", "TEST ONLY") if DEV else ()):
         if need not in joined:
             err("main build lacks %s" % need)
+    if not DEV:
+        # v0.4.7: the TEST ONLY buttons are drawn only by `generate.py --dev` (their scripted GUIs / effects stay defined)
+        shown = "\n".join(t for r, t in texts.items() if r.endswith((".gui", ".yml")))
+        for bad in ("sbh_dev_", "sbh_ask_", "TEST ONLY"):
+            if bad in shown:
+                err("dev name %s found in a GUI / localization file of a main target built without --dev" % bad)
 
 for e in errors:
     print("FAIL:", e)
-print("check %s (%s): %d problems" % (ROOT, "prod" if PROD else "main", len(errors)))
+print("check %s (%s): %d problems" % (ROOT, "prod" if PROD else ("main+dev" if DEV else "main"), len(errors)))
 sys.exit(1 if errors else 0)

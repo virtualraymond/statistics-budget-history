@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.1 17:55"
+BUILD = "v0.4.2 18:05"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -504,10 +504,18 @@ def lvl(v):          # chart height of a money value, 0..PLOT_H
 RELAYOUT_TOKEN = "[Select_CString(%s, 'r', 'a')][%s|0]" % ("GetVariableSystem.HasValue('sbh_view', 'rec')",
                                                        "GetPlayer.MakeScope.Var('sbh_wk').GetValue")
 
+TEXTFORMAT = r"""# Budget History: invisible text used to make the game re-lay out chart pieces (generated)
+textformatting = {
+	format = {
+		name = sbh_hidden
+		format = "color:{0.0,0.0,0.0,0.0}"
+	}
+}
+"""
+
 def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None):
     """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by min/max_width = wexpr (a fixed-point
-    expression), height likewise (size gives the unbound limit). A sized piece with a color is a flowcontainer whose
-    background is the color, around a hidden sized textbox (the textbox's own alpha 0 would also hide its background)."""
+    expression), height likewise (size gives the unbound limit). Sized pieces carry RELAYOUT_TOKEN as hidden text."""
     dynamic = bool(wexpr or hexpr)
     L = ["textbox = {", "	size = { %d %d }" % (w, h)]
     if wexpr:
@@ -515,33 +523,26 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
         L.append("	max_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
     if hexpr:
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
-    if dynamic:
+    if dynamic and color:
+        # v0.4.2: a coloured piece keeps its own background; the token is drawn in the fully transparent sbh_hidden format.
+        # (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size.)
+        L.append("	raw_text = \"#sbh_hidden %s#!\"" % RELAYOUT_TOKEN)
+    elif dynamic:
         L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
     else:
         L.append("	raw_text = \"\"")
-    wrap = dynamic and color
-    if color and not wrap:
+    if color:
         L.append("	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, color))
-    if alpha and not wrap:
+    if alpha:
         L.append("	alpha = \"[FixedPointToFloat(%s)]\"" % alpha)
-    if vis and not wrap:
+    if vis:
         L.append("	visible = \"[%s]\"" % vis)
     if tooltip:
         L += ["	alwaystransparent = no", "	tooltip = \"%s\"" % tooltip]
     else:
         L.append("	alwaystransparent = yes")
     L.append("}")
-    if not wrap:
-        return L
-    C = ["flowcontainer = {", "	direction = vertical", "	spacing = 0", "	alwaystransparent = yes",
-         "	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, color)]
-    if alpha:
-        C.append("	alpha = \"[FixedPointToFloat(%s)]\"" % alpha)
-    if vis:
-        C.append("	visible = \"[%s]\"" % vis)
-    C += ["	" + t for t in L]
-    C.append("}")
-    return C
+    return L
 
 def vstack(parts, x=None, y=None, vis=None, name=None):
     L = ["flowcontainer = {"]
@@ -739,6 +740,7 @@ window = ["default_popup = {",
           "\t\t\tsize = { 100% 100% }"]
 window += indent(content, 3)
 window += ["\t\t}", "\t}", "}"]
+files["gui/sbh_textformat.gui"] = TEXTFORMAT
 files["gui/sbh_window.gui"] = "\n".join(window) + "\n"
 
 # ---------------- launcher (copy of the Statistics launcher structure, vanilla textures) ----------------

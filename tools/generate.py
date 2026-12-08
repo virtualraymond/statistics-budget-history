@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.0 16:30"
+BUILD = "v0.4.1 17:55"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -497,30 +497,51 @@ CW_MAX = 800
 def lvl(v):          # chart height of a money value, 0..PLOT_H
     return clamp(raw_h(v, PPM), PLOT_H)
 
+# v0.4.1: the game lays an empty textbox out once, when it is first shown, and does not redo it when only its bound
+# max_height / max_width change (seen in game: after the scale went from 400K to 800K the closed columns kept their old
+# heights, and after a merge the old widths). A textbox is laid out again when its text changes, so every sized piece
+# carries this text: it changes every week and on every view switch. The text itself is hidden with alpha 0.
+RELAYOUT_TOKEN = "[Select_CString(%s, 'r', 'a')][%s|0]" % ("GetVariableSystem.HasValue('sbh_view', 'rec')",
+                                                       "GetPlayer.MakeScope.Var('sbh_wk').GetValue")
+
 def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None):
-    """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by max_width = wexpr (a fixed-point expression),
-    height likewise (size gives the unbound limit)."""
-    L = ["textbox = {", "\tsize = { %d %d }" % (w, h)]
+    """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by min/max_width = wexpr (a fixed-point
+    expression), height likewise (size gives the unbound limit). A sized piece with a color is a flowcontainer whose
+    background is the color, around a hidden sized textbox (the textbox's own alpha 0 would also hide its background)."""
+    dynamic = bool(wexpr or hexpr)
+    L = ["textbox = {", "	size = { %d %d }" % (w, h)]
     if wexpr:
-        # v0.3.3: an empty textbox's natural width (~8 px lines, ~11 px net) capped wider columns, so after a merge
-        # (column width 15 px) the rows ended early; min_width forces the exact column width.
-        L.append("\tmin_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
-        L.append("\tmax_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
+        L.append("	min_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
+        L.append("	max_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
     if hexpr:
-        L.append("\tmax_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
-    L.append("\traw_text = \"\"")
-    if color:
-        L.append("\tbackground = { texture = \"%s\" color = %s }" % (WHITE_TEX, color))
-    if alpha:
-        L.append("\talpha = \"[FixedPointToFloat(%s)]\"" % alpha)
-    if vis:
-        L.append("\tvisible = \"[%s]\"" % vis)
-    if tooltip:
-        L += ["\talwaystransparent = no", "\ttooltip = \"%s\"" % tooltip]
+        L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
+    if dynamic:
+        L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
     else:
-        L.append("\talwaystransparent = yes")
+        L.append("	raw_text = \"\"")
+    wrap = dynamic and color
+    if color and not wrap:
+        L.append("	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, color))
+    if alpha and not wrap:
+        L.append("	alpha = \"[FixedPointToFloat(%s)]\"" % alpha)
+    if vis and not wrap:
+        L.append("	visible = \"[%s]\"" % vis)
+    if tooltip:
+        L += ["	alwaystransparent = no", "	tooltip = \"%s\"" % tooltip]
+    else:
+        L.append("	alwaystransparent = yes")
     L.append("}")
-    return L
+    if not wrap:
+        return L
+    C = ["flowcontainer = {", "	direction = vertical", "	spacing = 0", "	alwaystransparent = yes",
+         "	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, color)]
+    if alpha:
+        C.append("	alpha = \"[FixedPointToFloat(%s)]\"" % alpha)
+    if vis:
+        C.append("	visible = \"[%s]\"" % vis)
+    C += ["	" + t for t in L]
+    C.append("}")
+    return C
 
 def vstack(parts, x=None, y=None, vis=None, name=None):
     L = ["flowcontainer = {"]

@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.2 18:05"
+BUILD = "v0.4.3 18:30"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -73,7 +73,8 @@ def A(kind, i): return "sbh_a_%s_%d" % (kind, i)      # kind r c y
 def R(kind, i): return "sbh_r_%s_%d" % (kind, i)      # kind r c
 ALL_SLOT_VARS = ([A(k, i) for k in "rcy" for i in range(NSLOT)] + [R(k, i) for k in "rc" for i in range(NSLOT)])
 assert len(ALL_SLOT_VARS) == 520
-META_VARS = ["sbh_a_n", "sbh_a_w", "sbh_a_sr", "sbh_a_sc", "sbh_a_k", "sbh_a_cols", "sbh_a_mx", "sbh_a_nx", "sbh_a_ylast",
+NBITS = 6
+META_VARS = ["sbh_wb%d" % k for k in range(NBITS)] + ["sbh_a_n", "sbh_a_w", "sbh_a_sr", "sbh_a_sc", "sbh_a_k", "sbh_a_cols", "sbh_a_mx", "sbh_a_nx", "sbh_a_ylast",
              "sbh_a_nm", "sbh_a_nn", "sbh_r_nm", "sbh_r_nn", "sbh_a_lry", "sbh_a_lcy", "sbh_r_lry", "sbh_r_lcy", "sbh_t_yr", "sbh_t_yc", "sbh_t_s",
              "sbh_a_colw", "sbh_r_colw", "sbh_a_lr", "sbh_a_lc", "sbh_a_ppm", "sbh_r_ppm", "sbh_a_npm", "sbh_r_npm", "sbh_a_yo", "sbh_r_cnt", "sbh_r_mx", "sbh_r_nx", "sbh_wk", "sbh_y0",
              "sbh_in_r", "sbh_in_c", "sbh_t_ar", "sbh_t_ac", "sbh_t_d", "sbh_t_ix"]
@@ -360,6 +361,19 @@ def fx_week():
     w.l("set_variable = { name = sbh_in_r value = fixed_income }")
     w.l("set_variable = { name = sbh_in_c value = fixed_expenses }")
     w.l("sbh_step = yes")
+    # v0.4.3: 6-bit week counter sbh_wb0..5 (binary add 1) for the GUI re-layout token
+    def bump(k):
+        if k == NBITS:
+            return
+        w.o("if")
+        w.l("limit = { var:sbh_wb%d > 0 }" % k)
+        w.l(sv("sbh_wb%d" % k, 0))
+        bump(k + 1)
+        w.c()
+        w.o("else")
+        w.l(sv("sbh_wb%d" % k, 1))
+        w.c()
+    bump(0)
     w.l(log_line("WEEK"))
     w.c()
     return w.text()
@@ -501,8 +515,13 @@ def lvl(v):          # chart height of a money value, 0..PLOT_H
 # max_height / max_width change (seen in game: after the scale went from 400K to 800K the closed columns kept their old
 # heights, and after a merge the old widths). A textbox is laid out again when its text changes, so every sized piece
 # carries this text: it changes every week and on every view switch. The text itself is hidden with alpha 0.
-RELAYOUT_TOKEN = "[Select_CString(%s, 'r', 'a')][%s|0]" % ("GetVariableSystem.HasValue('sbh_view', 'rec')",
-                                                       "GetPlayer.MakeScope.Var('sbh_wk').GetValue")
+NBSP = " "
+def _bit_tok(cond, k):
+    return "[SelectLocalization(%s, 'sbh_sp_%d', 'sbh_sp_none')]" % (cond, k)
+# v0.4.3: the token is only no-break spaces (nothing to draw): 2^k of them for each set bit of the week counter
+# sbh_wb0..5, and 64 more in the Last 2 years view. v0.4.2's digits in a transparent format drew black.
+RELAYOUT_TOKEN = "".join(_bit_tok("GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('sbh_wb%d').GetValue, '(CFixedPoint)0')" % k, k)
+                         for k in range(NBITS)) + _bit_tok("GetVariableSystem.HasValue('sbh_view', 'rec')", NBITS)
 
 TEXTFORMAT = r"""# Budget History: invisible text used to make the game re-lay out chart pieces (generated)
 textformatting = {
@@ -524,11 +543,10 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
     if hexpr:
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
     if dynamic and color:
-        # v0.4.2: a coloured piece keeps its own background; the token is drawn in the fully transparent sbh_hidden format.
-        # (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size.)
-        L.append("	raw_text = \"#sbh_hidden %s#!\"" % RELAYOUT_TOKEN)
+        # a coloured piece keeps its own background (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size)
+        L.append("	raw_text = \"%s\"" % RELAYOUT_TOKEN)
     elif dynamic:
-        L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
+        L.append("	raw_text = \"%s\"" % RELAYOUT_TOKEN)
     else:
         L.append("	raw_text = \"\"")
     if color:
@@ -868,6 +886,9 @@ for var in YVARS:
 def money(expr):
     return "@money![%s|K]" % expr
 
+LOC["sbh_sp_none"] = ""
+for k in range(NBITS + 1):
+    LOC["sbh_sp_%d" % k] = NBSP * (2 ** k)
 LOC.update({
     "je_sbh_history": "Budget history",
     "je_sbh_history_reason": "Keeps a weekly record of what your government earns and spends, for the whole game. Build %s." % BUILD,

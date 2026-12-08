@@ -359,6 +359,11 @@ def fx_week():
     w.l("set_variable = { name = sbh_in_c value = total_expenses }")
     w.l("sbh_step = yes")
     w.l(log_line("WEEK"))
+    if not PROD:   # v0.3.2 probe: does pool spending (gross - net) equal the budget's Investment Pool Transfer?
+        w.l("set_variable = { name = sbh_p_g value = investment_pool_gross_income }")
+        w.l("set_variable = { name = sbh_p_n value = investment_pool_net_income }")
+        w.l("set_variable = { name = sbh_p_o value = { value = var:sbh_p_g subtract = var:sbh_p_n } }")
+        w.l('debug_log = "sbh POOL d=%s gross=%s net=%s out=%s"' % (D, V("sbh_p_g", "|4"), V("sbh_p_n", "|4"), V("sbh_p_o", "|4")))
     w.c()
     return w.text()
 

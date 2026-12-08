@@ -1,7 +1,7 @@
 # Statistics: Budget History
 
 A Victoria 3 (1.15.*) add-on for the workshop mod "Statistics" (3429587193; this mod never changes it and loads after it).
-It records your country's weekly government revenue (`total_income`) and weekly cost (`total_expenses`) every week, for the
+It records your country's weekly government revenue (`fixed_income`) and weekly cost (`fixed_expenses`), both without the Investment Pool Transfer, every week, for the
 whole game, in fixed memory, and shows them in its own window:
 
 - a column chart: revenue (gold) and cost (red) as thin paired bars per column;

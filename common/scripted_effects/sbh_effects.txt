@@ -18851,8 +18851,8 @@ sbh_step = {
 }
 
 sbh_week = {
-	set_variable = { name = sbh_in_r value = total_income }
-	set_variable = { name = sbh_in_c value = total_expenses }
+	set_variable = { name = sbh_in_r value = fixed_income }
+	set_variable = { name = sbh_in_c value = fixed_expenses }
 	sbh_step = yes
 }
 

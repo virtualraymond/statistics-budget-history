@@ -515,7 +515,7 @@ def lvl(v):          # chart height of a money value, 0..PLOT_H
 # max_height / max_width change (seen in game: after the scale went from 400K to 800K the closed columns kept their old
 # heights, and after a merge the old widths). A textbox is laid out again when its text changes, so every sized piece
 # carries this text: it changes every week and on every view switch. The text itself is hidden with alpha 0.
-NBSP = "00a0"   # loc keys sbh_sp_* (v0.4.3) are kept but unused
+NBSP = " "   # loc keys sbh_sp_* (v0.4.3) are kept but unused
 # v0.4.4: back to v0.4.1's token (view letter + week number), which re-laid pieces out correctly in game.
 # v0.4.3's long run of no-break spaces broke the sizes; v0.4.2's transparent text format drew black (alpha is ignored).
 RELAYOUT_TOKEN = "[Select_CString(%s, 'r', 'a')][%s|0]" % ("GetVariableSystem.HasValue('sbh_view', 'rec')",

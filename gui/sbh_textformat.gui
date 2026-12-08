@@ -1,0 +1,7 @@
+﻿# Budget History: invisible text used to make the game re-lay out chart pieces (generated)
+textformatting = {
+	format = {
+		name = sbh_hidden
+		format = "color:{0.0,0.0,0.0,0.0}"
+	}
+}

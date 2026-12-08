@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.4 18:50"
+BUILD = "v0.4.5 19:15"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -464,7 +464,14 @@ files["gui/scripted_widgets/sbh_gui.txt"] = "gui/sbh_window.gui = sbh_window\ngu
 def PV(name):
     return "GetPlayer.MakeScope.Var('%s').GetValue" % name
 REC = "GetVariableSystem.HasValue('sbh_view', 'rec')"
+# v0.4.5: the chart is built twice, once per view (VIEW = "a" all time / "r" last 2 years), and each copy only shows in its
+# own view, so switching views never asks a piece to take a new size (the game did not redo sizes on a switch).
+VIEW = None
 def SEL(a_name, r_name):
+    if VIEW == "a":
+        return PV(a_name)
+    if VIEW == "r":
+        return PV(r_name)
     return "Select_CFixedPoint(%s, %s, %s)" % (REC, PV(r_name), PV(a_name))
 def cf(n):
     return "'(CFixedPoint)%d'" % n
@@ -473,6 +480,10 @@ def vis_all(i):
 def vis_rec(i):
     return "And(%s, GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_r_cnt"), cf(NSLOT - 1 - i))
 def vis_col(i):
+    if VIEW == "a":
+        return vis_all(i)
+    if VIEW == "r":
+        return vis_rec(i)
     return "Or(%s, %s)" % (vis_all(i), vis_rec(i))
 
 GOLD = "{ 0.88 0.65 0.23 1 }"
@@ -503,13 +514,13 @@ def raw_h(v, ppm):
     return "Multiply_CFixedPoint(Multiply_CFixedPoint(%s, %s), %s)" % (v, ppm, cfx("0.00001"))
 def abs_diff(a, b): return mxf(sub(a, b), sub(b, a))
 
-PPM = SEL("sbh_a_ppm", "sbh_r_ppm")
-NPM = SEL("sbh_a_npm", "sbh_r_npm")
-COLW_SEL = SEL("sbh_a_colw", "sbh_r_colw")
+def PPM(): return SEL("sbh_a_ppm", "sbh_r_ppm")
+def NPM(): return SEL("sbh_a_npm", "sbh_r_npm")
+def COLW(): return SEL("sbh_a_colw", "sbh_r_colw")
 CW_MAX = 800
 
 def lvl(v):          # chart height of a money value, 0..PLOT_H
-    return clamp(raw_h(v, PPM), PLOT_H)
+    return clamp(raw_h(v, PPM()), PLOT_H)
 
 # v0.4.1: the game lays an empty textbox out once, when it is first shown, and does not redo it when only its bound
 # max_height / max_width change (seen in game: after the scale went from 400K to 800K the closed columns kept their old
@@ -552,7 +563,7 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
     if dynamic and color:
         # a coloured piece keeps its own background (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size)
-        L += ["	raw_text = \"#%s %s#!\"" % (color_format(color), RELAYOUT_TOKEN), "	fontsize = 1", "	scissor = yes"]
+        L += ["	raw_text = \"#%s %s#!\"" % (color_format(color), RELAYOUT_TOKEN), "	fontsize = 1"]
     elif dynamic:
         L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
     else:
@@ -584,10 +595,17 @@ def vstack(parts, x=None, y=None, vis=None, name=None):
     L.append("}")
     return L
 
+def view_vis():
+    if VIEW == "a":
+        return "And(%s, Not(%s))" % (HAS_WK, REC)
+    if VIEW == "r":
+        return "And(%s, %s)" % (HAS_WK, REC)
+    return HAS_WK
+
 def hlayer(items, y=0):
     """a horizontal row of column items at the chart origin; ignoreinvisible packs the visible columns, whose widths sum to CHART_W."""
     L = ["flowcontainer = {", "\tposition = { %d %d }" % (CH_X, CH_Y + y), "\tdirection = horizontal", "\tspacing = 0",
-         "\tignoreinvisible = yes", "\talwaystransparent = yes", "\tvisible = \"[%s]\"" % HAS_WK]
+         "\tignoreinvisible = yes", "\talwaystransparent = yes", "\tvisible = \"[%s]\"" % view_vis()]
     for it in items:
         L += ["\t" + t for t in it]
     L.append("}")
@@ -612,8 +630,8 @@ def h_layer(which, color):
     for i in range(NSLOT):
         r, c = vals(i)
         cy = centre(r, c, which)
-        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(sub(cy, cfx(1)))),
-                             piece(CW_MAX, 2, wexpr=COLW_SEL, color=color, alpha=open_alpha(i))], vis=vis_col(i)))
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cy, cfx(1)))),
+                             piece(CW_MAX, 2, wexpr=COLW(), color=color, alpha=open_alpha(i))], vis=vis_col(i)))
     return hlayer(items)
 
 def v_layer(which, color):
@@ -622,12 +640,12 @@ def v_layer(which, color):
         r, c = vals(i)
         cy = centre(r, c, which)
         if i == 0:
-            items.append(vstack([piece(CW_MAX, 2, wexpr=COLW_SEL, hexpr=cfx("0.01"))], vis=vis_col(i)))
+            items.append(vstack([piece(CW_MAX, 2, wexpr=COLW(), hexpr=cfx("0.01"))], vis=vis_col(i)))
             continue
         pr, pc = vals(i - 1)
         py = centre(pr, pc, which)
         prev_vis = "Or(Not(%s), GreaterThan_CFixedPoint(%s, %s))" % (REC, PV("sbh_r_cnt"), cf(NSLOT - i))
-        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(sub(mn(cy, py), cfx(1)))),
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(mn(cy, py), cfx(1)))),
                              piece(2, PLOT_H + 4, hexpr=mxf(cfx(2), sub(abs_diff(cy, py), cfx(-2))), color=color,
                                    alpha=open_alpha(i), vis=prev_vis)], vis=vis_col(i)))
     return hlayer(items)
@@ -636,8 +654,8 @@ def fill_layer():
     items = []
     for i in range(NSLOT):
         r, c = vals(i)
-        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(centre(r, c, "r"))),
-                             piece(CW_MAX, PLOT_H, wexpr=COLW_SEL, hexpr=flr(lvl(r)), color=GOLD_FILL)], vis=vis_col(i)))
+        items.append(vstack([piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(centre(r, c, "r"))),
+                             piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(lvl(r)), color=GOLD_FILL)], vis=vis_col(i)))
     return hlayer(items)
 
 def net_layer():
@@ -645,21 +663,21 @@ def net_layer():
     items = []
     for i in range(NSLOT):
         r, c = vals(i)
-        up = clamp(raw_h(sub(r, c), NPM), half)
-        down = clamp(raw_h(sub(c, r), NPM), half)
-        items.append(vstack([piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(sub(cfx(half), up))),
-                             piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(up), color=GREEN,
+        up = clamp(raw_h(sub(r, c), NPM()), half)
+        down = clamp(raw_h(sub(c, r), NPM()), half)
+        items.append(vstack([piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(sub(cfx(half), up))),
+                             piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(up), color=GREEN,
                                    vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(r, c), cfx(0))),
-                             piece(CW_MAX, half, wexpr=COLW_SEL, hexpr=flr(down), color=RED_NET,
+                             piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(down), color=RED_NET,
                                    vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(c, r), cfx(0)))],
-                            vis=vis_col(i), name="sbh_col_%d" % i))
+                            vis=vis_col(i), name=("sbh_col_%d" if VIEW != "r" else "sbh_colr_%d") % i))
     return hlayer(items, NET_Y - CH_Y)
 
 def hit_layer():
     items = []
     for i in range(NSLOT):
-        for vis, key in ((vis_all(i), "sbh_ta_%d" % i), (vis_rec(i), "sbh_tr_%d" % i)):
-            items.append(piece(CW_MAX, NET_Y - CH_Y + NET_H, wexpr=COLW_SEL, vis=vis, tooltip=key))
+        for vis, key in [(f(i), k % i) for v, f, k in (("a", vis_all, "sbh_ta_%d"), ("r", vis_rec, "sbh_tr_%d")) if VIEW in (None, v)]:
+            items.append(piece(CW_MAX, NET_Y - CH_Y + NET_H, wexpr=COLW(), vis=vis, tooltip=key))
     return hlayer(items)
 
 def end_marks():
@@ -671,12 +689,12 @@ def end_marks():
         cy = sub(cfx(PLOT_H), lvl(v))
         L += vstack([piece(8, PLOT_H, hexpr=flr(sub(cy, cfx(4)))),
                      ["icon = {", "\tsize = { 8 8 }", "\talpha = 1", "\ttexture = \"%s\"" % DOT_TEX, "\tcolor = %s" % color, "}"]],
-                    x=CH_X + CHART_W - 4, y=CH_Y, vis=HAS_WK)
+                    x=CH_X + CHART_W - 4, y=CH_Y, vis=view_vis())
         ly = SEL("sbh_a_lry", "sbh_r_lry") if v == lr else SEL("sbh_a_lcy", "sbh_r_lcy")
         L += vstack([piece(64, PLOT_H, hexpr=flr(sub(ly, cfx(8)))),
                      ["textbox = {", "\tsize = { 64 16 }", "\talign = left|nobaseline", "\tfontsize = 12", "\tcolor = %s" % color,
                       "\talwaystransparent = yes", "\traw_text = \"@money![%s|K]\"" % v, "}"]],
-                    x=CH_X + CHART_W + 10, y=CH_Y, vis=HAS_WK)
+                    x=CH_X + CHART_W + 10, y=CH_Y, vis=view_vis())
     return L
 
 def indent(lines, n):
@@ -727,13 +745,16 @@ content += tb(24, NET_Y + NET_H - 14, 72, 18, "-" + nx_txt, 12, "right|nobaselin
 content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_net_label", 12, "right|nobaseline", vis=HAS_WK)
 content += line(CH_X, CH_Y + CH_H, CHART_W, 1, 0.6)
 content += line(CH_X, NET_Y + NET_H // 2, CHART_W, 1, 0.6)
-if STYLE == "B":
-    content += fill_layer()
-content += net_layer()
-content += h_layer("c", RED) + v_layer("c", RED)
-content += h_layer("r", GOLD) + v_layer("r", GOLD)
-content += end_marks()
-content += hit_layer()
+for VIEW in ("a", "r"):
+    if STYLE == "B":
+        content += fill_layer()
+    content += net_layer()
+    content += h_layer("c", RED) + v_layer("c", RED)
+    content += h_layer("r", GOLD) + v_layer("r", GOLD)
+    content += end_marks()
+for VIEW in ("a", "r"):
+    content += hit_layer()     # on top of both charts
+VIEW = None
 content += tb(CH_X, 150, CHART_W, 200, "sbh_empty", 20, "center|nobaseline", vis="Not(%s)" % HAS_WK)
 content += tb(CH_X, NET_Y + NET_H + 6, 400, 20, "sbh_x_left", 13, vis=HAS_WK)
 content += tb(CH_X + CHART_W - 400, NET_Y + NET_H + 6, 400, 20, "sbh_x_right", 13, "right|nobaseline", vis=HAS_WK)

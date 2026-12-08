@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.3 18:35"
+BUILD = "v0.4.4 18:50"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -515,22 +515,30 @@ def lvl(v):          # chart height of a money value, 0..PLOT_H
 # max_height / max_width change (seen in game: after the scale went from 400K to 800K the closed columns kept their old
 # heights, and after a merge the old widths). A textbox is laid out again when its text changes, so every sized piece
 # carries this text: it changes every week and on every view switch. The text itself is hidden with alpha 0.
-NBSP = " "
-def _bit_tok(cond, k):
-    return "[SelectLocalization(%s, 'sbh_sp_%d', 'sbh_sp_none')]" % (cond, k)
-# v0.4.3: the token is only no-break spaces (nothing to draw): 2^k of them for each set bit of the week counter
-# sbh_wb0..5, and 64 more in the Last 2 years view. v0.4.2's digits in a transparent format drew black.
-RELAYOUT_TOKEN = "".join(_bit_tok("GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('sbh_wb%d').GetValue, '(CFixedPoint)0')" % k, k)
-                         for k in range(NBITS)) + _bit_tok("GetVariableSystem.HasValue('sbh_view', 'rec')", NBITS)
+NBSP = "00a0"   # loc keys sbh_sp_* (v0.4.3) are kept but unused
+# v0.4.4: back to v0.4.1's token (view letter + week number), which re-laid pieces out correctly in game.
+# v0.4.3's long run of no-break spaces broke the sizes; v0.4.2's transparent text format drew black (alpha is ignored).
+RELAYOUT_TOKEN = "[Select_CString(%s, 'r', 'a')][%s|0]" % ("GetVariableSystem.HasValue('sbh_view', 'rec')",
+                                                       "GetPlayer.MakeScope.Var('sbh_wk').GetValue")
 
-TEXTFORMAT = r"""# Budget History: invisible text used to make the game re-lay out chart pieces (generated)
-textformatting = {
-	format = {
-		name = sbh_hidden
-		format = "color:{0.0,0.0,0.0,0.0}"
-	}
-}
-"""
+def _rgb(color):
+    return ",".join(color.strip("{} ").split()[:3])
+
+# Plain pieces hide the token with alpha 0. Coloured pieces cannot (alpha 0 also hides the colour), so they draw it at
+# fontsize 1 in their own colour, clipped to the piece (scissor).
+COLOR_FORMATS = {}
+def color_format(color):
+    if color not in COLOR_FORMATS:
+        COLOR_FORMATS[color] = "sbh_tc%d" % len(COLOR_FORMATS)
+    return COLOR_FORMATS[color]
+
+def textformat_file():
+    L = ["# Budget History: text colours matching the chart pieces (generated)", "textformatting = {"]
+    L.append('\tformat = {\n\t\tname = sbh_hidden\n\t\tformat = "color:{0.0,0.0,0.0}"\n\t}')   # unused since v0.4.3, kept
+    for color, name in COLOR_FORMATS.items():
+        L.append('\tformat = {\n\t\tname = %s\n\t\tformat = "color:{%s}"\n\t}' % (name, _rgb(color)))
+    L.append("}")
+    return "\n".join(L) + "\n"
 
 def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None):
     """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by min/max_width = wexpr (a fixed-point
@@ -544,9 +552,9 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
     if dynamic and color:
         # a coloured piece keeps its own background (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size)
-        L.append("	raw_text = \"%s\"" % RELAYOUT_TOKEN)
+        L += ["	raw_text = \"#%s %s#!\"" % (color_format(color), RELAYOUT_TOKEN), "	fontsize = 1", "	scissor = yes"]
     elif dynamic:
-        L.append("	raw_text = \"%s\"" % RELAYOUT_TOKEN)
+        L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
     else:
         L.append("	raw_text = \"\"")
     if color:
@@ -758,7 +766,7 @@ window = ["default_popup = {",
           "\t\t\tsize = { 100% 100% }"]
 window += indent(content, 3)
 window += ["\t\t}", "\t}", "}"]
-files["gui/sbh_textformat.gui"] = TEXTFORMAT
+files["gui/sbh_textformat.gui"] = textformat_file()
 files["gui/sbh_window.gui"] = "\n".join(window) + "\n"
 
 # ---------------- launcher (copy of the Statistics launcher structure, vanilla textures) ----------------

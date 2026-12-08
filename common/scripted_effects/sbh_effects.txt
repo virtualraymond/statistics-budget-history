@@ -530,6 +530,17 @@ sbh_init = {
 	set_variable = { name = sbh_a_mx value = 0 }
 	set_variable = { name = sbh_a_nx value = 0 }
 	set_variable = { name = sbh_a_ylast value = 0 }
+	set_variable = { name = sbh_a_nm value = 0 }
+	set_variable = { name = sbh_a_nn value = 0 }
+	set_variable = { name = sbh_r_nm value = 0 }
+	set_variable = { name = sbh_r_nn value = 0 }
+	set_variable = { name = sbh_a_lry value = 0 }
+	set_variable = { name = sbh_a_lcy value = 0 }
+	set_variable = { name = sbh_r_lry value = 0 }
+	set_variable = { name = sbh_r_lcy value = 0 }
+	set_variable = { name = sbh_t_yr value = 0 }
+	set_variable = { name = sbh_t_yc value = 0 }
+	set_variable = { name = sbh_t_s value = 0 }
 	set_variable = { name = sbh_a_colw value = 0 }
 	set_variable = { name = sbh_r_colw value = 0 }
 	set_variable = { name = sbh_a_lr value = 0 }
@@ -557,10 +568,14 @@ sbh_init = {
 	set_variable = { name = sbh_r_nx value = 1 }
 	set_variable = { name = sbh_a_colw value = 800 }
 	set_variable = { name = sbh_r_colw value = 800 }
-	set_variable = { name = sbh_a_ppm value = 19000000 }
-	set_variable = { name = sbh_r_ppm value = 19000000 }
-	set_variable = { name = sbh_a_npm value = 4000000 }
-	set_variable = { name = sbh_r_npm value = 4000000 }
+	set_variable = { name = sbh_a_nm value = 100 }
+	set_variable = { name = sbh_a_nn value = 100 }
+	set_variable = { name = sbh_r_nm value = 100 }
+	set_variable = { name = sbh_r_nn value = 100 }
+	set_variable = { name = sbh_a_ppm value = 190000 }
+	set_variable = { name = sbh_r_ppm value = 190000 }
+	set_variable = { name = sbh_a_npm value = 40000 }
+	set_variable = { name = sbh_r_npm value = 40000 }
 	if = {
 		limit = { game_date >= 1918.1.1 }
 		if = {
@@ -17298,10 +17313,1532 @@ sbh_stats = {
 	}
 	set_variable = { name = sbh_a_colw value = { value = 800 divide = var:sbh_a_cols } }
 	set_variable = { name = sbh_r_colw value = { value = 800 divide = var:sbh_r_cnt } }
-	set_variable = { name = sbh_a_ppm value = { value = 19000000 divide = var:sbh_a_mx } }
-	set_variable = { name = sbh_a_npm value = { value = 4000000 divide = var:sbh_a_nx } }
-	set_variable = { name = sbh_r_ppm value = { value = 19000000 divide = var:sbh_r_mx } }
-	set_variable = { name = sbh_r_npm value = { value = 4000000 divide = var:sbh_r_nx } }
+	if = {
+		limit = { var:sbh_a_mx <= 100 }
+		set_variable = { name = sbh_a_nm value = 100 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 120 }
+		set_variable = { name = sbh_a_nm value = 120 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 150 }
+		set_variable = { name = sbh_a_nm value = 150 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 200 }
+		set_variable = { name = sbh_a_nm value = 200 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 250 }
+		set_variable = { name = sbh_a_nm value = 250 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 300 }
+		set_variable = { name = sbh_a_nm value = 300 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 400 }
+		set_variable = { name = sbh_a_nm value = 400 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 500 }
+		set_variable = { name = sbh_a_nm value = 500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 600 }
+		set_variable = { name = sbh_a_nm value = 600 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 800 }
+		set_variable = { name = sbh_a_nm value = 800 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1000 }
+		set_variable = { name = sbh_a_nm value = 1000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1200 }
+		set_variable = { name = sbh_a_nm value = 1200 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1500 }
+		set_variable = { name = sbh_a_nm value = 1500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2000 }
+		set_variable = { name = sbh_a_nm value = 2000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2500 }
+		set_variable = { name = sbh_a_nm value = 2500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 3000 }
+		set_variable = { name = sbh_a_nm value = 3000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 4000 }
+		set_variable = { name = sbh_a_nm value = 4000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 5000 }
+		set_variable = { name = sbh_a_nm value = 5000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 6000 }
+		set_variable = { name = sbh_a_nm value = 6000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 8000 }
+		set_variable = { name = sbh_a_nm value = 8000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 10000 }
+		set_variable = { name = sbh_a_nm value = 10000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 12000 }
+		set_variable = { name = sbh_a_nm value = 12000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 15000 }
+		set_variable = { name = sbh_a_nm value = 15000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 20000 }
+		set_variable = { name = sbh_a_nm value = 20000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 25000 }
+		set_variable = { name = sbh_a_nm value = 25000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 30000 }
+		set_variable = { name = sbh_a_nm value = 30000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 40000 }
+		set_variable = { name = sbh_a_nm value = 40000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 50000 }
+		set_variable = { name = sbh_a_nm value = 50000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 60000 }
+		set_variable = { name = sbh_a_nm value = 60000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 80000 }
+		set_variable = { name = sbh_a_nm value = 80000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 100000 }
+		set_variable = { name = sbh_a_nm value = 100000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 120000 }
+		set_variable = { name = sbh_a_nm value = 120000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 150000 }
+		set_variable = { name = sbh_a_nm value = 150000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 200000 }
+		set_variable = { name = sbh_a_nm value = 200000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 250000 }
+		set_variable = { name = sbh_a_nm value = 250000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 300000 }
+		set_variable = { name = sbh_a_nm value = 300000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 400000 }
+		set_variable = { name = sbh_a_nm value = 400000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 500000 }
+		set_variable = { name = sbh_a_nm value = 500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 600000 }
+		set_variable = { name = sbh_a_nm value = 600000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 800000 }
+		set_variable = { name = sbh_a_nm value = 800000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1000000 }
+		set_variable = { name = sbh_a_nm value = 1000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1200000 }
+		set_variable = { name = sbh_a_nm value = 1200000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1500000 }
+		set_variable = { name = sbh_a_nm value = 1500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2000000 }
+		set_variable = { name = sbh_a_nm value = 2000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2500000 }
+		set_variable = { name = sbh_a_nm value = 2500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 3000000 }
+		set_variable = { name = sbh_a_nm value = 3000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 4000000 }
+		set_variable = { name = sbh_a_nm value = 4000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 5000000 }
+		set_variable = { name = sbh_a_nm value = 5000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 6000000 }
+		set_variable = { name = sbh_a_nm value = 6000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 8000000 }
+		set_variable = { name = sbh_a_nm value = 8000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 10000000 }
+		set_variable = { name = sbh_a_nm value = 10000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 12000000 }
+		set_variable = { name = sbh_a_nm value = 12000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 15000000 }
+		set_variable = { name = sbh_a_nm value = 15000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 20000000 }
+		set_variable = { name = sbh_a_nm value = 20000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 25000000 }
+		set_variable = { name = sbh_a_nm value = 25000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 30000000 }
+		set_variable = { name = sbh_a_nm value = 30000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 40000000 }
+		set_variable = { name = sbh_a_nm value = 40000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 50000000 }
+		set_variable = { name = sbh_a_nm value = 50000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 60000000 }
+		set_variable = { name = sbh_a_nm value = 60000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 80000000 }
+		set_variable = { name = sbh_a_nm value = 80000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 100000000 }
+		set_variable = { name = sbh_a_nm value = 100000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 120000000 }
+		set_variable = { name = sbh_a_nm value = 120000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 150000000 }
+		set_variable = { name = sbh_a_nm value = 150000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 200000000 }
+		set_variable = { name = sbh_a_nm value = 200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 250000000 }
+		set_variable = { name = sbh_a_nm value = 250000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 300000000 }
+		set_variable = { name = sbh_a_nm value = 300000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 400000000 }
+		set_variable = { name = sbh_a_nm value = 400000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 500000000 }
+		set_variable = { name = sbh_a_nm value = 500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 600000000 }
+		set_variable = { name = sbh_a_nm value = 600000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 800000000 }
+		set_variable = { name = sbh_a_nm value = 800000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1000000000 }
+		set_variable = { name = sbh_a_nm value = 1000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1200000000 }
+		set_variable = { name = sbh_a_nm value = 1200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 1500000000 }
+		set_variable = { name = sbh_a_nm value = 1500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2000000000 }
+		set_variable = { name = sbh_a_nm value = 2000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 2500000000 }
+		set_variable = { name = sbh_a_nm value = 2500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 3000000000 }
+		set_variable = { name = sbh_a_nm value = 3000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 4000000000 }
+		set_variable = { name = sbh_a_nm value = 4000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 5000000000 }
+		set_variable = { name = sbh_a_nm value = 5000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 6000000000 }
+		set_variable = { name = sbh_a_nm value = 6000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 8000000000 }
+		set_variable = { name = sbh_a_nm value = 8000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 10000000000 }
+		set_variable = { name = sbh_a_nm value = 10000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 12000000000 }
+		set_variable = { name = sbh_a_nm value = 12000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 15000000000 }
+		set_variable = { name = sbh_a_nm value = 15000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 20000000000 }
+		set_variable = { name = sbh_a_nm value = 20000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 25000000000 }
+		set_variable = { name = sbh_a_nm value = 25000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 30000000000 }
+		set_variable = { name = sbh_a_nm value = 30000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 40000000000 }
+		set_variable = { name = sbh_a_nm value = 40000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 50000000000 }
+		set_variable = { name = sbh_a_nm value = 50000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 60000000000 }
+		set_variable = { name = sbh_a_nm value = 60000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 80000000000 }
+		set_variable = { name = sbh_a_nm value = 80000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_mx <= 100000000000 }
+		set_variable = { name = sbh_a_nm value = 100000000000 }
+	}
+	else = {
+		set_variable = { name = sbh_a_nm value = var:sbh_a_mx }
+	}
+	if = {
+		limit = { var:sbh_a_nx <= 100 }
+		set_variable = { name = sbh_a_nn value = 100 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 120 }
+		set_variable = { name = sbh_a_nn value = 120 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 150 }
+		set_variable = { name = sbh_a_nn value = 150 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 200 }
+		set_variable = { name = sbh_a_nn value = 200 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 250 }
+		set_variable = { name = sbh_a_nn value = 250 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 300 }
+		set_variable = { name = sbh_a_nn value = 300 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 400 }
+		set_variable = { name = sbh_a_nn value = 400 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 500 }
+		set_variable = { name = sbh_a_nn value = 500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 600 }
+		set_variable = { name = sbh_a_nn value = 600 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 800 }
+		set_variable = { name = sbh_a_nn value = 800 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1000 }
+		set_variable = { name = sbh_a_nn value = 1000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1200 }
+		set_variable = { name = sbh_a_nn value = 1200 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1500 }
+		set_variable = { name = sbh_a_nn value = 1500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2000 }
+		set_variable = { name = sbh_a_nn value = 2000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2500 }
+		set_variable = { name = sbh_a_nn value = 2500 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 3000 }
+		set_variable = { name = sbh_a_nn value = 3000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 4000 }
+		set_variable = { name = sbh_a_nn value = 4000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 5000 }
+		set_variable = { name = sbh_a_nn value = 5000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 6000 }
+		set_variable = { name = sbh_a_nn value = 6000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 8000 }
+		set_variable = { name = sbh_a_nn value = 8000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 10000 }
+		set_variable = { name = sbh_a_nn value = 10000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 12000 }
+		set_variable = { name = sbh_a_nn value = 12000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 15000 }
+		set_variable = { name = sbh_a_nn value = 15000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 20000 }
+		set_variable = { name = sbh_a_nn value = 20000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 25000 }
+		set_variable = { name = sbh_a_nn value = 25000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 30000 }
+		set_variable = { name = sbh_a_nn value = 30000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 40000 }
+		set_variable = { name = sbh_a_nn value = 40000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 50000 }
+		set_variable = { name = sbh_a_nn value = 50000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 60000 }
+		set_variable = { name = sbh_a_nn value = 60000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 80000 }
+		set_variable = { name = sbh_a_nn value = 80000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 100000 }
+		set_variable = { name = sbh_a_nn value = 100000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 120000 }
+		set_variable = { name = sbh_a_nn value = 120000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 150000 }
+		set_variable = { name = sbh_a_nn value = 150000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 200000 }
+		set_variable = { name = sbh_a_nn value = 200000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 250000 }
+		set_variable = { name = sbh_a_nn value = 250000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 300000 }
+		set_variable = { name = sbh_a_nn value = 300000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 400000 }
+		set_variable = { name = sbh_a_nn value = 400000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 500000 }
+		set_variable = { name = sbh_a_nn value = 500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 600000 }
+		set_variable = { name = sbh_a_nn value = 600000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 800000 }
+		set_variable = { name = sbh_a_nn value = 800000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1000000 }
+		set_variable = { name = sbh_a_nn value = 1000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1200000 }
+		set_variable = { name = sbh_a_nn value = 1200000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1500000 }
+		set_variable = { name = sbh_a_nn value = 1500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2000000 }
+		set_variable = { name = sbh_a_nn value = 2000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2500000 }
+		set_variable = { name = sbh_a_nn value = 2500000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 3000000 }
+		set_variable = { name = sbh_a_nn value = 3000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 4000000 }
+		set_variable = { name = sbh_a_nn value = 4000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 5000000 }
+		set_variable = { name = sbh_a_nn value = 5000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 6000000 }
+		set_variable = { name = sbh_a_nn value = 6000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 8000000 }
+		set_variable = { name = sbh_a_nn value = 8000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 10000000 }
+		set_variable = { name = sbh_a_nn value = 10000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 12000000 }
+		set_variable = { name = sbh_a_nn value = 12000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 15000000 }
+		set_variable = { name = sbh_a_nn value = 15000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 20000000 }
+		set_variable = { name = sbh_a_nn value = 20000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 25000000 }
+		set_variable = { name = sbh_a_nn value = 25000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 30000000 }
+		set_variable = { name = sbh_a_nn value = 30000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 40000000 }
+		set_variable = { name = sbh_a_nn value = 40000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 50000000 }
+		set_variable = { name = sbh_a_nn value = 50000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 60000000 }
+		set_variable = { name = sbh_a_nn value = 60000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 80000000 }
+		set_variable = { name = sbh_a_nn value = 80000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 100000000 }
+		set_variable = { name = sbh_a_nn value = 100000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 120000000 }
+		set_variable = { name = sbh_a_nn value = 120000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 150000000 }
+		set_variable = { name = sbh_a_nn value = 150000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 200000000 }
+		set_variable = { name = sbh_a_nn value = 200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 250000000 }
+		set_variable = { name = sbh_a_nn value = 250000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 300000000 }
+		set_variable = { name = sbh_a_nn value = 300000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 400000000 }
+		set_variable = { name = sbh_a_nn value = 400000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 500000000 }
+		set_variable = { name = sbh_a_nn value = 500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 600000000 }
+		set_variable = { name = sbh_a_nn value = 600000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 800000000 }
+		set_variable = { name = sbh_a_nn value = 800000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1000000000 }
+		set_variable = { name = sbh_a_nn value = 1000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1200000000 }
+		set_variable = { name = sbh_a_nn value = 1200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 1500000000 }
+		set_variable = { name = sbh_a_nn value = 1500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2000000000 }
+		set_variable = { name = sbh_a_nn value = 2000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 2500000000 }
+		set_variable = { name = sbh_a_nn value = 2500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 3000000000 }
+		set_variable = { name = sbh_a_nn value = 3000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 4000000000 }
+		set_variable = { name = sbh_a_nn value = 4000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 5000000000 }
+		set_variable = { name = sbh_a_nn value = 5000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 6000000000 }
+		set_variable = { name = sbh_a_nn value = 6000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 8000000000 }
+		set_variable = { name = sbh_a_nn value = 8000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 10000000000 }
+		set_variable = { name = sbh_a_nn value = 10000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 12000000000 }
+		set_variable = { name = sbh_a_nn value = 12000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 15000000000 }
+		set_variable = { name = sbh_a_nn value = 15000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 20000000000 }
+		set_variable = { name = sbh_a_nn value = 20000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 25000000000 }
+		set_variable = { name = sbh_a_nn value = 25000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 30000000000 }
+		set_variable = { name = sbh_a_nn value = 30000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 40000000000 }
+		set_variable = { name = sbh_a_nn value = 40000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 50000000000 }
+		set_variable = { name = sbh_a_nn value = 50000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 60000000000 }
+		set_variable = { name = sbh_a_nn value = 60000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 80000000000 }
+		set_variable = { name = sbh_a_nn value = 80000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_a_nx <= 100000000000 }
+		set_variable = { name = sbh_a_nn value = 100000000000 }
+	}
+	else = {
+		set_variable = { name = sbh_a_nn value = var:sbh_a_nx }
+	}
+	if = {
+		limit = { var:sbh_r_mx <= 100 }
+		set_variable = { name = sbh_r_nm value = 100 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 120 }
+		set_variable = { name = sbh_r_nm value = 120 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 150 }
+		set_variable = { name = sbh_r_nm value = 150 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 200 }
+		set_variable = { name = sbh_r_nm value = 200 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 250 }
+		set_variable = { name = sbh_r_nm value = 250 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 300 }
+		set_variable = { name = sbh_r_nm value = 300 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 400 }
+		set_variable = { name = sbh_r_nm value = 400 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 500 }
+		set_variable = { name = sbh_r_nm value = 500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 600 }
+		set_variable = { name = sbh_r_nm value = 600 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 800 }
+		set_variable = { name = sbh_r_nm value = 800 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1000 }
+		set_variable = { name = sbh_r_nm value = 1000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1200 }
+		set_variable = { name = sbh_r_nm value = 1200 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1500 }
+		set_variable = { name = sbh_r_nm value = 1500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2000 }
+		set_variable = { name = sbh_r_nm value = 2000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2500 }
+		set_variable = { name = sbh_r_nm value = 2500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 3000 }
+		set_variable = { name = sbh_r_nm value = 3000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 4000 }
+		set_variable = { name = sbh_r_nm value = 4000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 5000 }
+		set_variable = { name = sbh_r_nm value = 5000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 6000 }
+		set_variable = { name = sbh_r_nm value = 6000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 8000 }
+		set_variable = { name = sbh_r_nm value = 8000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 10000 }
+		set_variable = { name = sbh_r_nm value = 10000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 12000 }
+		set_variable = { name = sbh_r_nm value = 12000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 15000 }
+		set_variable = { name = sbh_r_nm value = 15000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 20000 }
+		set_variable = { name = sbh_r_nm value = 20000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 25000 }
+		set_variable = { name = sbh_r_nm value = 25000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 30000 }
+		set_variable = { name = sbh_r_nm value = 30000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 40000 }
+		set_variable = { name = sbh_r_nm value = 40000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 50000 }
+		set_variable = { name = sbh_r_nm value = 50000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 60000 }
+		set_variable = { name = sbh_r_nm value = 60000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 80000 }
+		set_variable = { name = sbh_r_nm value = 80000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 100000 }
+		set_variable = { name = sbh_r_nm value = 100000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 120000 }
+		set_variable = { name = sbh_r_nm value = 120000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 150000 }
+		set_variable = { name = sbh_r_nm value = 150000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 200000 }
+		set_variable = { name = sbh_r_nm value = 200000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 250000 }
+		set_variable = { name = sbh_r_nm value = 250000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 300000 }
+		set_variable = { name = sbh_r_nm value = 300000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 400000 }
+		set_variable = { name = sbh_r_nm value = 400000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 500000 }
+		set_variable = { name = sbh_r_nm value = 500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 600000 }
+		set_variable = { name = sbh_r_nm value = 600000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 800000 }
+		set_variable = { name = sbh_r_nm value = 800000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1000000 }
+		set_variable = { name = sbh_r_nm value = 1000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1200000 }
+		set_variable = { name = sbh_r_nm value = 1200000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1500000 }
+		set_variable = { name = sbh_r_nm value = 1500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2000000 }
+		set_variable = { name = sbh_r_nm value = 2000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2500000 }
+		set_variable = { name = sbh_r_nm value = 2500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 3000000 }
+		set_variable = { name = sbh_r_nm value = 3000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 4000000 }
+		set_variable = { name = sbh_r_nm value = 4000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 5000000 }
+		set_variable = { name = sbh_r_nm value = 5000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 6000000 }
+		set_variable = { name = sbh_r_nm value = 6000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 8000000 }
+		set_variable = { name = sbh_r_nm value = 8000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 10000000 }
+		set_variable = { name = sbh_r_nm value = 10000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 12000000 }
+		set_variable = { name = sbh_r_nm value = 12000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 15000000 }
+		set_variable = { name = sbh_r_nm value = 15000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 20000000 }
+		set_variable = { name = sbh_r_nm value = 20000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 25000000 }
+		set_variable = { name = sbh_r_nm value = 25000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 30000000 }
+		set_variable = { name = sbh_r_nm value = 30000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 40000000 }
+		set_variable = { name = sbh_r_nm value = 40000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 50000000 }
+		set_variable = { name = sbh_r_nm value = 50000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 60000000 }
+		set_variable = { name = sbh_r_nm value = 60000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 80000000 }
+		set_variable = { name = sbh_r_nm value = 80000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 100000000 }
+		set_variable = { name = sbh_r_nm value = 100000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 120000000 }
+		set_variable = { name = sbh_r_nm value = 120000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 150000000 }
+		set_variable = { name = sbh_r_nm value = 150000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 200000000 }
+		set_variable = { name = sbh_r_nm value = 200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 250000000 }
+		set_variable = { name = sbh_r_nm value = 250000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 300000000 }
+		set_variable = { name = sbh_r_nm value = 300000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 400000000 }
+		set_variable = { name = sbh_r_nm value = 400000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 500000000 }
+		set_variable = { name = sbh_r_nm value = 500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 600000000 }
+		set_variable = { name = sbh_r_nm value = 600000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 800000000 }
+		set_variable = { name = sbh_r_nm value = 800000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1000000000 }
+		set_variable = { name = sbh_r_nm value = 1000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1200000000 }
+		set_variable = { name = sbh_r_nm value = 1200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 1500000000 }
+		set_variable = { name = sbh_r_nm value = 1500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2000000000 }
+		set_variable = { name = sbh_r_nm value = 2000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 2500000000 }
+		set_variable = { name = sbh_r_nm value = 2500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 3000000000 }
+		set_variable = { name = sbh_r_nm value = 3000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 4000000000 }
+		set_variable = { name = sbh_r_nm value = 4000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 5000000000 }
+		set_variable = { name = sbh_r_nm value = 5000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 6000000000 }
+		set_variable = { name = sbh_r_nm value = 6000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 8000000000 }
+		set_variable = { name = sbh_r_nm value = 8000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 10000000000 }
+		set_variable = { name = sbh_r_nm value = 10000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 12000000000 }
+		set_variable = { name = sbh_r_nm value = 12000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 15000000000 }
+		set_variable = { name = sbh_r_nm value = 15000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 20000000000 }
+		set_variable = { name = sbh_r_nm value = 20000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 25000000000 }
+		set_variable = { name = sbh_r_nm value = 25000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 30000000000 }
+		set_variable = { name = sbh_r_nm value = 30000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 40000000000 }
+		set_variable = { name = sbh_r_nm value = 40000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 50000000000 }
+		set_variable = { name = sbh_r_nm value = 50000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 60000000000 }
+		set_variable = { name = sbh_r_nm value = 60000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 80000000000 }
+		set_variable = { name = sbh_r_nm value = 80000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_mx <= 100000000000 }
+		set_variable = { name = sbh_r_nm value = 100000000000 }
+	}
+	else = {
+		set_variable = { name = sbh_r_nm value = var:sbh_r_mx }
+	}
+	if = {
+		limit = { var:sbh_r_nx <= 100 }
+		set_variable = { name = sbh_r_nn value = 100 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 120 }
+		set_variable = { name = sbh_r_nn value = 120 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 150 }
+		set_variable = { name = sbh_r_nn value = 150 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 200 }
+		set_variable = { name = sbh_r_nn value = 200 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 250 }
+		set_variable = { name = sbh_r_nn value = 250 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 300 }
+		set_variable = { name = sbh_r_nn value = 300 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 400 }
+		set_variable = { name = sbh_r_nn value = 400 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 500 }
+		set_variable = { name = sbh_r_nn value = 500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 600 }
+		set_variable = { name = sbh_r_nn value = 600 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 800 }
+		set_variable = { name = sbh_r_nn value = 800 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1000 }
+		set_variable = { name = sbh_r_nn value = 1000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1200 }
+		set_variable = { name = sbh_r_nn value = 1200 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1500 }
+		set_variable = { name = sbh_r_nn value = 1500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2000 }
+		set_variable = { name = sbh_r_nn value = 2000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2500 }
+		set_variable = { name = sbh_r_nn value = 2500 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 3000 }
+		set_variable = { name = sbh_r_nn value = 3000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 4000 }
+		set_variable = { name = sbh_r_nn value = 4000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 5000 }
+		set_variable = { name = sbh_r_nn value = 5000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 6000 }
+		set_variable = { name = sbh_r_nn value = 6000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 8000 }
+		set_variable = { name = sbh_r_nn value = 8000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 10000 }
+		set_variable = { name = sbh_r_nn value = 10000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 12000 }
+		set_variable = { name = sbh_r_nn value = 12000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 15000 }
+		set_variable = { name = sbh_r_nn value = 15000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 20000 }
+		set_variable = { name = sbh_r_nn value = 20000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 25000 }
+		set_variable = { name = sbh_r_nn value = 25000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 30000 }
+		set_variable = { name = sbh_r_nn value = 30000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 40000 }
+		set_variable = { name = sbh_r_nn value = 40000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 50000 }
+		set_variable = { name = sbh_r_nn value = 50000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 60000 }
+		set_variable = { name = sbh_r_nn value = 60000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 80000 }
+		set_variable = { name = sbh_r_nn value = 80000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 100000 }
+		set_variable = { name = sbh_r_nn value = 100000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 120000 }
+		set_variable = { name = sbh_r_nn value = 120000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 150000 }
+		set_variable = { name = sbh_r_nn value = 150000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 200000 }
+		set_variable = { name = sbh_r_nn value = 200000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 250000 }
+		set_variable = { name = sbh_r_nn value = 250000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 300000 }
+		set_variable = { name = sbh_r_nn value = 300000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 400000 }
+		set_variable = { name = sbh_r_nn value = 400000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 500000 }
+		set_variable = { name = sbh_r_nn value = 500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 600000 }
+		set_variable = { name = sbh_r_nn value = 600000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 800000 }
+		set_variable = { name = sbh_r_nn value = 800000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1000000 }
+		set_variable = { name = sbh_r_nn value = 1000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1200000 }
+		set_variable = { name = sbh_r_nn value = 1200000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1500000 }
+		set_variable = { name = sbh_r_nn value = 1500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2000000 }
+		set_variable = { name = sbh_r_nn value = 2000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2500000 }
+		set_variable = { name = sbh_r_nn value = 2500000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 3000000 }
+		set_variable = { name = sbh_r_nn value = 3000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 4000000 }
+		set_variable = { name = sbh_r_nn value = 4000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 5000000 }
+		set_variable = { name = sbh_r_nn value = 5000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 6000000 }
+		set_variable = { name = sbh_r_nn value = 6000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 8000000 }
+		set_variable = { name = sbh_r_nn value = 8000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 10000000 }
+		set_variable = { name = sbh_r_nn value = 10000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 12000000 }
+		set_variable = { name = sbh_r_nn value = 12000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 15000000 }
+		set_variable = { name = sbh_r_nn value = 15000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 20000000 }
+		set_variable = { name = sbh_r_nn value = 20000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 25000000 }
+		set_variable = { name = sbh_r_nn value = 25000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 30000000 }
+		set_variable = { name = sbh_r_nn value = 30000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 40000000 }
+		set_variable = { name = sbh_r_nn value = 40000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 50000000 }
+		set_variable = { name = sbh_r_nn value = 50000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 60000000 }
+		set_variable = { name = sbh_r_nn value = 60000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 80000000 }
+		set_variable = { name = sbh_r_nn value = 80000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 100000000 }
+		set_variable = { name = sbh_r_nn value = 100000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 120000000 }
+		set_variable = { name = sbh_r_nn value = 120000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 150000000 }
+		set_variable = { name = sbh_r_nn value = 150000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 200000000 }
+		set_variable = { name = sbh_r_nn value = 200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 250000000 }
+		set_variable = { name = sbh_r_nn value = 250000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 300000000 }
+		set_variable = { name = sbh_r_nn value = 300000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 400000000 }
+		set_variable = { name = sbh_r_nn value = 400000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 500000000 }
+		set_variable = { name = sbh_r_nn value = 500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 600000000 }
+		set_variable = { name = sbh_r_nn value = 600000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 800000000 }
+		set_variable = { name = sbh_r_nn value = 800000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1000000000 }
+		set_variable = { name = sbh_r_nn value = 1000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1200000000 }
+		set_variable = { name = sbh_r_nn value = 1200000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 1500000000 }
+		set_variable = { name = sbh_r_nn value = 1500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2000000000 }
+		set_variable = { name = sbh_r_nn value = 2000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 2500000000 }
+		set_variable = { name = sbh_r_nn value = 2500000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 3000000000 }
+		set_variable = { name = sbh_r_nn value = 3000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 4000000000 }
+		set_variable = { name = sbh_r_nn value = 4000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 5000000000 }
+		set_variable = { name = sbh_r_nn value = 5000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 6000000000 }
+		set_variable = { name = sbh_r_nn value = 6000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 8000000000 }
+		set_variable = { name = sbh_r_nn value = 8000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 10000000000 }
+		set_variable = { name = sbh_r_nn value = 10000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 12000000000 }
+		set_variable = { name = sbh_r_nn value = 12000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 15000000000 }
+		set_variable = { name = sbh_r_nn value = 15000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 20000000000 }
+		set_variable = { name = sbh_r_nn value = 20000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 25000000000 }
+		set_variable = { name = sbh_r_nn value = 25000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 30000000000 }
+		set_variable = { name = sbh_r_nn value = 30000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 40000000000 }
+		set_variable = { name = sbh_r_nn value = 40000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 50000000000 }
+		set_variable = { name = sbh_r_nn value = 50000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 60000000000 }
+		set_variable = { name = sbh_r_nn value = 60000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 80000000000 }
+		set_variable = { name = sbh_r_nn value = 80000000000 }
+	}
+	else_if = {
+		limit = { var:sbh_r_nx <= 100000000000 }
+		set_variable = { name = sbh_r_nn value = 100000000000 }
+	}
+	else = {
+		set_variable = { name = sbh_r_nn value = var:sbh_r_nx }
+	}
+	set_variable = { name = sbh_a_ppm value = { value = 19000000 divide = var:sbh_a_nm } }
+	set_variable = { name = sbh_a_npm value = { value = 4000000 divide = var:sbh_a_nn } }
+	set_variable = { name = sbh_r_ppm value = { value = 19000000 divide = var:sbh_r_nm } }
+	set_variable = { name = sbh_r_npm value = { value = 4000000 divide = var:sbh_r_nn } }
+	set_variable = { name = sbh_t_yr value = { value = var:sbh_a_lr multiply = var:sbh_a_ppm } }
+	set_variable = { name = sbh_t_yr value = { value = var:sbh_t_yr multiply = 0.00001 } }
+	set_variable = { name = sbh_t_yr value = { value = 190 subtract = var:sbh_t_yr } }
+	set_variable = { name = sbh_t_yc value = { value = var:sbh_a_lc multiply = var:sbh_a_ppm } }
+	set_variable = { name = sbh_t_yc value = { value = var:sbh_t_yc multiply = 0.00001 } }
+	set_variable = { name = sbh_t_yc value = { value = 190 subtract = var:sbh_t_yc } }
+	set_variable = { name = sbh_a_lry value = var:sbh_t_yr }
+	set_variable = { name = sbh_a_lcy value = var:sbh_t_yc }
+	set_variable = { name = sbh_t_s value = { value = var:sbh_t_yr subtract = var:sbh_t_yc } }
+	if = {
+		limit = { var:sbh_t_s >= 0 }
+		if = {
+			limit = { var:sbh_t_s < 16 }
+			set_variable = { name = sbh_t_s value = { value = 16 subtract = var:sbh_t_s divide = 2 } }
+			change_variable = { name = sbh_a_lry add = var:sbh_t_s }
+			change_variable = { name = sbh_a_lcy subtract = var:sbh_t_s }
+		}
+	}
+	else = {
+		set_variable = { name = sbh_t_s value = { value = 0 subtract = var:sbh_t_s } }
+		if = {
+			limit = { var:sbh_t_s < 16 }
+			set_variable = { name = sbh_t_s value = { value = 16 subtract = var:sbh_t_s divide = 2 } }
+			change_variable = { name = sbh_a_lry subtract = var:sbh_t_s }
+			change_variable = { name = sbh_a_lcy add = var:sbh_t_s }
+		}
+	}
+	set_variable = { name = sbh_t_yr value = { value = var:sbh_r_r_103 multiply = var:sbh_r_ppm } }
+	set_variable = { name = sbh_t_yr value = { value = var:sbh_t_yr multiply = 0.00001 } }
+	set_variable = { name = sbh_t_yr value = { value = 190 subtract = var:sbh_t_yr } }
+	set_variable = { name = sbh_t_yc value = { value = var:sbh_r_c_103 multiply = var:sbh_r_ppm } }
+	set_variable = { name = sbh_t_yc value = { value = var:sbh_t_yc multiply = 0.00001 } }
+	set_variable = { name = sbh_t_yc value = { value = 190 subtract = var:sbh_t_yc } }
+	set_variable = { name = sbh_r_lry value = var:sbh_t_yr }
+	set_variable = { name = sbh_r_lcy value = var:sbh_t_yc }
+	set_variable = { name = sbh_t_s value = { value = var:sbh_t_yr subtract = var:sbh_t_yc } }
+	if = {
+		limit = { var:sbh_t_s >= 0 }
+		if = {
+			limit = { var:sbh_t_s < 16 }
+			set_variable = { name = sbh_t_s value = { value = 16 subtract = var:sbh_t_s divide = 2 } }
+			change_variable = { name = sbh_r_lry add = var:sbh_t_s }
+			change_variable = { name = sbh_r_lcy subtract = var:sbh_t_s }
+		}
+	}
+	else = {
+		set_variable = { name = sbh_t_s value = { value = 0 subtract = var:sbh_t_s } }
+		if = {
+			limit = { var:sbh_t_s < 16 }
+			set_variable = { name = sbh_t_s value = { value = 16 subtract = var:sbh_t_s divide = 2 } }
+			change_variable = { name = sbh_r_lry subtract = var:sbh_t_s }
+			change_variable = { name = sbh_r_lcy add = var:sbh_t_s }
+		}
+	}
 }
 
 sbh_step = {
@@ -17874,6 +19411,17 @@ sbh_reset_all = {
 		remove_variable = sbh_a_mx
 		remove_variable = sbh_a_nx
 		remove_variable = sbh_a_ylast
+		remove_variable = sbh_a_nm
+		remove_variable = sbh_a_nn
+		remove_variable = sbh_r_nm
+		remove_variable = sbh_r_nn
+		remove_variable = sbh_a_lry
+		remove_variable = sbh_a_lcy
+		remove_variable = sbh_r_lry
+		remove_variable = sbh_r_lcy
+		remove_variable = sbh_t_yr
+		remove_variable = sbh_t_yc
+		remove_variable = sbh_t_s
 		remove_variable = sbh_a_colw
 		remove_variable = sbh_r_colw
 		remove_variable = sbh_a_lr

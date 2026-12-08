@@ -521,6 +521,12 @@ sbh_init = {
 	set_variable = { name = sbh_r_c_101 value = 0 }
 	set_variable = { name = sbh_r_c_102 value = 0 }
 	set_variable = { name = sbh_r_c_103 value = 0 }
+	set_variable = { name = sbh_wb0 value = 0 }
+	set_variable = { name = sbh_wb1 value = 0 }
+	set_variable = { name = sbh_wb2 value = 0 }
+	set_variable = { name = sbh_wb3 value = 0 }
+	set_variable = { name = sbh_wb4 value = 0 }
+	set_variable = { name = sbh_wb5 value = 0 }
 	set_variable = { name = sbh_a_n value = 0 }
 	set_variable = { name = sbh_a_w value = 0 }
 	set_variable = { name = sbh_a_sr value = 0 }
@@ -18854,6 +18860,48 @@ sbh_week = {
 	set_variable = { name = sbh_in_r value = fixed_income }
 	set_variable = { name = sbh_in_c value = fixed_expenses }
 	sbh_step = yes
+	if = {
+		limit = { var:sbh_wb0 > 0 }
+		set_variable = { name = sbh_wb0 value = 0 }
+		if = {
+			limit = { var:sbh_wb1 > 0 }
+			set_variable = { name = sbh_wb1 value = 0 }
+			if = {
+				limit = { var:sbh_wb2 > 0 }
+				set_variable = { name = sbh_wb2 value = 0 }
+				if = {
+					limit = { var:sbh_wb3 > 0 }
+					set_variable = { name = sbh_wb3 value = 0 }
+					if = {
+						limit = { var:sbh_wb4 > 0 }
+						set_variable = { name = sbh_wb4 value = 0 }
+						if = {
+							limit = { var:sbh_wb5 > 0 }
+							set_variable = { name = sbh_wb5 value = 0 }
+						}
+						else = {
+							set_variable = { name = sbh_wb5 value = 1 }
+						}
+					}
+					else = {
+						set_variable = { name = sbh_wb4 value = 1 }
+					}
+				}
+				else = {
+					set_variable = { name = sbh_wb3 value = 1 }
+				}
+			}
+			else = {
+				set_variable = { name = sbh_wb2 value = 1 }
+			}
+		}
+		else = {
+			set_variable = { name = sbh_wb1 value = 1 }
+		}
+	}
+	else = {
+		set_variable = { name = sbh_wb0 value = 1 }
+	}
 }
 
 

@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.3.4 17:05"
+BUILD = "v0.4.0 16:30"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -180,9 +180,6 @@ def fx_init():
         w.c()
     search(0, len(PAIRS) - 1)
     w.l(sv("sbh_wk", 0))
-    if not PROD:
-        for n in ("sbh_p_fi", "sbh_p_fe"):
-            w.l(sv(n, 0))
     w.l('debug_log = "sbh START d=%s y0=%s"' % (D, V("sbh_y0", "|4")))
     w.c()
     return w.text()
@@ -357,19 +354,13 @@ def log_line(tag):
 def fx_week():
     w = Out()
     w.o("sbh_week")
-    # R and C go into country variables (not local variables) so nested effects certainly see them
-    w.l("set_variable = { name = sbh_in_r value = total_income }")
-    w.l("set_variable = { name = sbh_in_c value = total_expenses }")
+    # R and C go into country variables (not local variables) so nested effects certainly see them.
+    # fixed_income / fixed_expenses = the budget totals minus the Investment Pool Transfer, which the game counts in
+    # both income and construction cost (verified in game v0.3.3: total - fixed = panel transfer on both sides).
+    w.l("set_variable = { name = sbh_in_r value = fixed_income }")
+    w.l("set_variable = { name = sbh_in_c value = fixed_expenses }")
     w.l("sbh_step = yes")
     w.l(log_line("WEEK"))
-    if not PROD:   # v0.3.2 probe: does pool spending (gross - net) equal the budget's Investment Pool Transfer?
-        w.l("set_variable = { name = sbh_p_g value = investment_pool_gross_income }")
-        w.l("set_variable = { name = sbh_p_n value = investment_pool_net_income }")
-        w.l("set_variable = { name = sbh_p_o value = { value = var:sbh_p_g subtract = var:sbh_p_n } }")
-        w.l("set_variable = { name = sbh_p_fi value = fixed_income }")
-        w.l("set_variable = { name = sbh_p_fe value = fixed_expenses }")
-        w.l('debug_log = "sbh FIXED d=%s fi=%s fe=%s"' % (D, V("sbh_p_fi", "|4"), V("sbh_p_fe", "|4")))
-        w.l('debug_log = "sbh POOL d=%s gross=%s net=%s out=%s"' % (D, V("sbh_p_g", "|4"), V("sbh_p_n", "|4"), V("sbh_p_o", "|4")))
     w.c()
     return w.text()
 
@@ -706,13 +697,6 @@ content += swatch(CH_X + 440, 475, GREEN) + tb(CH_X + 456, 470, 110, 20, "sbh_le
 content += swatch(CH_X + 590, 475, RED_NET) + tb(CH_X + 606, 470, 110, 20, "sbh_leg_down", 12)
 content += tb(CH_X, 498, 580, 20, "sbh_note", 12)
 content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
-if not PROD:   # v0.3.3 probe: budget-panel getters (live) vs script values (last weekly pulse), to find a script source for the pool transfer
-    _g = lambda f: "@money![GetPlayer.%s|K]" % f
-    _s = lambda n: "@money![GetPlayer.MakeScope.Var('%s').GetValue|K]" % n
-    content += tb(CH_X - 40, 518, 900, 18, "CHECK panel: transfer %s, construction %s, income %s, expenses %s" % (
-        _g("GetInvestmentIncome"), _g("GetConstructionGoodsExpenses"), _g("PredictWeeklyIncome"), _g("GetWeeklyExpenses")), 11, raw=True)
-    content += tb(CH_X - 40, 536, 900, 18, "CHECK script: total_income %s, fixed_income %s, total_expenses %s, fixed_expenses %s" % (
-        _s("sbh_in_r"), _s("sbh_p_fi"), _s("sbh_in_c"), _s("sbh_p_fe")), 11, raw=True)
 
 window = ["default_popup = {",
           "\tname = \"sbh_window\"",
@@ -886,7 +870,7 @@ LOC.update({
     "sbh_leg_cost": "Money spent per week",
     "sbh_leg_up": "Earned more",
     "sbh_leg_down": "Spent more",
-    "sbh_note": "Every number is per week. A faded end means the latest period is still filling.",
+    "sbh_note": "Every number is per week, without Investment Pool money. A faded end means the latest period is still filling.",
     "sbh_launcher_label": "History",
     "sbh_launcher_tooltip": "#BOLD Budget history#!\\nYour weekly revenue and cost over the whole game.",
     "sbh_launcher_move_tooltip": "Drag here to move the history button.",

@@ -12380,8 +12380,6 @@ sbh_init = {
 		}
 	}
 	set_variable = { name = sbh_wk value = 0 }
-	set_variable = { name = sbh_p_fi value = 0 }
-	set_variable = { name = sbh_p_fe value = 0 }
 	debug_log = "sbh START d=[TimeKeeper.GetCurrentDate.GetString] y0=[THIS.GetCountry.MakeScope.Var('sbh_y0').GetValue|4]"
 }
 
@@ -18855,17 +18853,10 @@ sbh_step = {
 }
 
 sbh_week = {
-	set_variable = { name = sbh_in_r value = total_income }
-	set_variable = { name = sbh_in_c value = total_expenses }
+	set_variable = { name = sbh_in_r value = fixed_income }
+	set_variable = { name = sbh_in_c value = fixed_expenses }
 	sbh_step = yes
 	debug_log = "sbh WEEK d=[TimeKeeper.GetCurrentDate.GetString] R=[THIS.GetCountry.MakeScope.Var('sbh_in_r').GetValue|4] C=[THIS.GetCountry.MakeScope.Var('sbh_in_c').GetValue|4] wk=[THIS.GetCountry.MakeScope.Var('sbh_wk').GetValue|0] n=[THIS.GetCountry.MakeScope.Var('sbh_a_n').GetValue|0] w=[THIS.GetCountry.MakeScope.Var('sbh_a_w').GetValue|0] k=[THIS.GetCountry.MakeScope.Var('sbh_a_k').GetValue|0] cols=[THIS.GetCountry.MakeScope.Var('sbh_a_cols').GetValue|0] ar=[THIS.GetCountry.MakeScope.Var('sbh_t_ar').GetValue|4] ac=[THIS.GetCountry.MakeScope.Var('sbh_t_ac').GetValue|4] amx=[THIS.GetCountry.MakeScope.Var('sbh_a_mx').GetValue|4] anx=[THIS.GetCountry.MakeScope.Var('sbh_a_nx').GetValue|4] rmx=[THIS.GetCountry.MakeScope.Var('sbh_r_mx').GetValue|4] rnx=[THIS.GetCountry.MakeScope.Var('sbh_r_nx').GetValue|4]"
-	set_variable = { name = sbh_p_g value = investment_pool_gross_income }
-	set_variable = { name = sbh_p_n value = investment_pool_net_income }
-	set_variable = { name = sbh_p_o value = { value = var:sbh_p_g subtract = var:sbh_p_n } }
-	set_variable = { name = sbh_p_fi value = fixed_income }
-	set_variable = { name = sbh_p_fe value = fixed_expenses }
-	debug_log = "sbh FIXED d=[TimeKeeper.GetCurrentDate.GetString] fi=[THIS.GetCountry.MakeScope.Var('sbh_p_fi').GetValue|4] fe=[THIS.GetCountry.MakeScope.Var('sbh_p_fe').GetValue|4]"
-	debug_log = "sbh POOL d=[TimeKeeper.GetCurrentDate.GetString] gross=[THIS.GetCountry.MakeScope.Var('sbh_p_g').GetValue|4] net=[THIS.GetCountry.MakeScope.Var('sbh_p_n').GetValue|4] out=[THIS.GetCountry.MakeScope.Var('sbh_p_o').GetValue|4]"
 }
 
 

@@ -15975,21 +15975,7 @@
 				size = { 200 20 }
 				align = right|nobaseline
 				fontsize = 11
-				raw_text = "Build v0.3.4 17:05"
-			}
-			textbox = {
-				position = { 60 518 }
-				size = { 900 18 }
-				align = left|nobaseline
-				fontsize = 11
-				raw_text = "CHECK panel: transfer @money![GetPlayer.GetInvestmentIncome|K], construction @money![GetPlayer.GetConstructionGoodsExpenses|K], income @money![GetPlayer.PredictWeeklyIncome|K], expenses @money![GetPlayer.GetWeeklyExpenses|K]"
-			}
-			textbox = {
-				position = { 60 536 }
-				size = { 900 18 }
-				align = left|nobaseline
-				fontsize = 11
-				raw_text = "CHECK script: total_income @money![GetPlayer.MakeScope.Var('sbh_in_r').GetValue|K], fixed_income @money![GetPlayer.MakeScope.Var('sbh_p_fi').GetValue|K], total_expenses @money![GetPlayer.MakeScope.Var('sbh_in_c').GetValue|K], fixed_expenses @money![GetPlayer.MakeScope.Var('sbh_p_fe').GetValue|K]"
+				raw_text = "Build v0.4.0 16:30"
 			}
 		}
 	}

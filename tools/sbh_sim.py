@@ -30,6 +30,17 @@ def fx_mul(a, b):
     return tdiv(a * b, SC)
 
 
+NICE = sorted({m * 10 ** (k - 1) for k in range(2, 11) for m in (10, 12, 15, 20, 25, 30, 40, 50, 60, 80)} | {10 ** 11})
+GAP = 16
+
+
+def nice(raw):
+    for c in NICE:
+        if raw <= c * SC:
+            return c * SC
+    return raw
+
+
 class Sim:
     def __init__(self, y0_raw=1836 * SC):
         self.y0 = y0_raw
@@ -55,6 +66,10 @@ class Sim:
         self.ar = 0      # open-column average written this week (sbh_t_ar)
         self.ac = 0
         self.merged = False
+        self.colw = self.rcolw = 800 * SC
+        self.lr = self.lc = 0
+        self.ppm = self.rppm = 190 * 100000 * SC     # pixels per 100,000 for the chart (PLOT_H * 1e6 / max)
+        self.npm = self.rnpm = 40 * 100000 * SC      # same for the net strip ((NET_H / 2) * 1e6 / max net)
 
     # mirrors sbh_step: init (done in __init__), sbh_recent, sbh_open, sbh_close, sbh_stats
     def step(self, R, C):
@@ -88,6 +103,32 @@ class Sim:
         self.ylast = self.a_y[self.cols - 1]
         self.mx, self.nx = self._maxes(self.a_r, self.a_c)
         self.rmx, self.rnx = self._maxes(self.r_r, self.r_c)
+        self.nm, self.nn, self.rnm, self.rnn = nice(self.mx), nice(self.nx), nice(self.rmx), nice(self.rnx)
+        self.ppm = fx_div(190 * 100000 * SC, self.nm)
+        self.colw = fx_div(800 * SC, self.cols * SC)       # column width in px: CHART_W / columns drawn
+        self.rcolw = fx_div(800 * SC, self.cnt * SC)
+        self.lr = self.a_r[self.cols - 1]                  # latest drawn column (end-point labels)
+        self.lc = self.a_c[self.cols - 1]
+        self.npm = fx_div(40 * 100000 * SC, self.nn)
+        self.rppm = fx_div(190 * 100000 * SC, self.rnm)
+        self.rnpm = fx_div(40 * 100000 * SC, self.rnn)
+        self.lry, self.lcy = self._labels(self.lr, self.lc, self.ppm)
+        self.rlry, self.rlcy = self._labels(self.r_r[-1], self.r_c[-1], self.rppm)
+
+    @staticmethod
+    def _labels(lr, lc, ppm):
+        yr = 190 * SC - fx_mul(fx_mul(lr, ppm), 1)
+        yc = 190 * SC - fx_mul(fx_mul(lc, ppm), 1)
+        d = yr - yc
+        if d >= 0:
+            if d < GAP * SC:
+                h = fx_div(GAP * SC - d, 2 * SC)
+                return yr + h, yc - h
+        else:
+            if -d < GAP * SC:
+                h = fx_div(GAP * SC + d, 2 * SC)
+                return yr - h, yc + h
+        return yr, yc
 
     def merge(self):
         for j in range(NSLOT // 2):
@@ -109,6 +150,12 @@ class Sim:
             mx = max(mx, r, c)
             nx = max(nx, abs(r - c))
         return mx, nx
+
+
+def gui_height(v, ppm, cap_px):
+    """GUI: Min(Max(Multiply(Multiply(v, ppm), 0.00001), 0), cap) in raw fixed point (0.00001 = raw 1; 1e-6 would truncate to 0)."""
+    h = fx_mul(fx_mul(v, ppm), 1)
+    return min(max(h, 0), cap_px * SC)
 
 
 def fx(v):
@@ -178,6 +225,33 @@ def selftest():
             rmx = max([SC] + s.r_r + s.r_c)
             rnx = max([SC] + [abs(r - c) for r, c in zip(s.r_r, s.r_c)])
             assert (s.rmx, s.rnx) == (rmx, rnx)
+    # GUI height formula: within 0..H and within 1 px of the exact float for maxima 1e3 .. 1e9
+    for e in range(30, 91):
+        mxv = fx(str(round(10 ** (e / 10.0), 5)))
+        ppm = fx_div(190 * 100000 * SC, mxv)
+        npm = fx_div(40 * 100000 * SC, mxv)
+        for frac in (0, 0.0001, 0.001, 0.123456, 0.5, 0.77777, 0.99999, 1.0):
+            v = fx_mul(mxv, fx("%.5f" % frac))
+            h = gui_height(v, ppm, 190)
+            assert 0 <= h <= 190 * SC
+            assert abs(h / SC - 190 * v / mxv) <= 1.0, (mxv, frac, h / SC, 190 * v / mxv)
+            nh = gui_height(v, npm, 40)
+            assert abs(nh / SC - 40 * v / mxv) <= 1.0, (mxv, frac, nh / SC)
+        assert gui_height(-mxv, ppm, 190) == 0 and gui_height(2 * mxv, ppm, 190) == 190 * SC
+    # ppm from the simulator stays consistent with the maxima
+    assert s.ppm == fx_div(190 * 100000 * SC, s.nm) and s.rppm == fx_div(190 * 100000 * SC, s.rnm) and s.npm == fx_div(40 * 100000 * SC, s.nn)
+    assert s.nm >= s.mx and s.nn >= s.nx and s.rnm >= s.rmx and s.rnn >= s.rnx
+    for raw in (SC, 99 * SC, 100 * SC, 100 * SC + 1, 119 * SC, 5 * 10 ** 8 * SC, 10 ** 9 * SC):
+        n = nice(raw)
+        assert n >= raw and (n // SC) in NICE or n == raw
+    # end labels at least 16 px apart (truncation slack 4 raw units), in both views
+    assert abs(s.lry - s.lcy) >= GAP * SC - 4 and abs(s.rlry - s.rlcy) >= GAP * SC - 4
+    for a, b in ((100, 100), (100, 101), (150, 100), (100, 150), (100, 118), (180, 20)):
+        y1, y2 = Sim._labels(a * SC, b * SC, 190 * 100000 * SC // (200 * SC) * 1)
+        assert abs(y1 - y2) >= GAP * SC - 4, (a, b, y1, y2)
+    # columns fill the chart: width * columns is CHART_W within truncation (< 1e-5 px per column)
+    assert abs(s.colw * s.cols - 800 * SC) <= s.cols and abs(s.rcolw * s.cnt - 800 * SC) <= s.cnt
+    assert s.lr == s.a_r[s.cols - 1] and s.lc == s.a_c[s.cols - 1]
     # the dev fake loop formula (R = 100000 + (i * 37 mod 5000), C = R * 0.9, every 50th week R * 1.4)
     f = Sim()
     for i in range(1, 601):

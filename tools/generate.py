@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.3.3 16:30"
+BUILD = "v0.3.4 17:05"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -180,6 +180,9 @@ def fx_init():
         w.c()
     search(0, len(PAIRS) - 1)
     w.l(sv("sbh_wk", 0))
+    if not PROD:
+        for n in ("sbh_p_fi", "sbh_p_fe"):
+            w.l(sv(n, 0))
     w.l('debug_log = "sbh START d=%s y0=%s"' % (D, V("sbh_y0", "|4")))
     w.c()
     return w.text()

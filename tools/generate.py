@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.5 19:15"
+BUILD = "v0.4.6 17:01"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -455,6 +455,43 @@ sbh_dev_reset = {
 	}
 }
 """
+# v0.4.6: one-off clean-up for saves that recorded weeks before v0.4.0. Those weeks counted the Investment Pool Transfer in
+# both revenue and cost (total_income / total_expenses). Only those saves carry the main-only probe variables sbh_p_* (v0.3.2-0.3.4,
+# never removed by v0.4.0), which date the switch to early 1875 (about week 2036-2046 after the 1836 start).
+# The All-time columns holding weeks 0 .. POOL_WEEKS-1 are dropped and the rest move left; then the probe variables are removed,
+# so it runs once. Started by a hidden worker in the launcher (same pattern as sbh_boot): no scripted_effects change.
+POOL_WEEKS = 2048          # first week of the first column that holds only weeks after the switch (columns start at multiples of w)
+POOL_VARS = ["sbh_p_fi", "sbh_p_fe", "sbh_p_g", "sbh_p_n", "sbh_p_o"]
+def sg_poolfix():
+    w = Out()
+    w.o("sbh_poolfix")
+    w.l("scope = country")
+    w.l("is_shown = { has_variable = sbh_p_fi has_variable = sbh_wk }")
+    w.o("effect")
+    # a save that holds week 2047 has w = 32 (weeks 1664 .. 3327) or w = 64 (weeks 3328 .. 6655); the game ends near week 5220
+    for j, wd in enumerate((32, 64)):
+        drop = POOL_WEEKS // wd
+        w.o("if" if j == 0 else "else_if")
+        w.l("limit = { has_variable = sbh_p_fi has_variable = sbh_a_w var:sbh_a_w = %d var:sbh_a_n > %d }" % (wd, drop))
+        for i in range(NSLOT - drop):
+            for k in "rcy":
+                w.l(sv(A(k, i), "var:" + A(k, i + drop)))
+        for i in range(NSLOT - drop, NSLOT):
+            for k in "rcy":
+                w.l(sv(A(k, i), 0))
+        for n in ("sbh_a_n", "sbh_a_cols", "sbh_t_ix"):
+            w.l("change_variable = { name = %s subtract = %d }" % (n, drop))
+        w.l("set_variable = { name = sbh_a_colw value = { value = %d divide = var:sbh_a_cols } }" % CHART_W)
+        w.l(sv("sbh_pool_drop", drop))
+        for n in POOL_VARS:
+            w.l("remove_variable = %s" % n)
+        w.l('debug_log = "sbh POOLFIX d=%s w=%s dropped=%s n=%s cols=%s y0col=%s"' % (
+            D, V("sbh_a_w"), V("sbh_pool_drop"), V("sbh_a_n"), V("sbh_a_cols"), V(A("y", 0))))
+        w.c()
+    w.c()
+    w.c()
+    return w.text()
+sg = sg_poolfix() + chr(10) + sg
 files["common/scripted_guis/sbh_sguis.txt"] = sg
 
 # ---------------- scripted widgets registration ----------------
@@ -793,6 +830,8 @@ files["gui/sbh_window.gui"] = "\n".join(window) + "\n"
 # ---------------- launcher (copy of the Statistics launcher structure, vanilla textures) ----------------
 boot_sel = "[DataModelRepeatedItem(Select_int32(Not(GetPlayer.MakeScope.Var('sbh_booted').IsSet), '(int32)1', '(int32)0'))]"
 boot_call = "[GetScriptedGui('sbh_boot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+poolfix_sel = "[DataModelRepeatedItem(Select_int32(GetPlayer.MakeScope.Var('sbh_p_fi').IsSet, '(int32)1', '(int32)0'))]"
+poolfix_call = "[GetScriptedGui('sbh_poolfix').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 files["gui/sbh_button.gui"] = """window = {
 	visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.IsValid]"
 	layer = top
@@ -862,8 +901,25 @@ files["gui/sbh_button.gui"] = """window = {
 			}
 		}
 	}
+
+	# ---- v0.4.6 pool clean-up worker (invisible, one shot while the old probe variable sbh_p_fi exists): drops the All-time
+	# columns recorded before v0.4.0, which still include the Investment Pool Transfer ----
+	flowcontainer = {
+		datamodel = "%(poolfix_sel)s"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_poolfix_a
+					trigger_on_create = yes
+					on_start = "%(poolfix_call)s"
+				}
+			}
+		}
+	}
 }
-""" % dict(white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call)
+""" % dict(white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call, poolfix_sel=poolfix_sel, poolfix_call=poolfix_call)
 
 # ---------------- journal widget ----------------
 je = ["flowcontainer = {",

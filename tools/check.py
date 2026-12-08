@@ -145,7 +145,7 @@ init_vars = set(re.findall(r"set_variable = \{ name = (sbh_[a-z0-9_]+) value", f
 for rel, t in texts.items():
     if rel.endswith((".gui", ".yml")):
         for v in set(re.findall(r"Var\('(sbh_[a-z0-9_]+)'\)", t)):
-            if v not in init_vars and v not in ("sbh_booted",):
+            if v not in init_vars and v not in ("sbh_booted", "sbh_p_fi"):   # sbh_p_fi: old probe, only read by the v0.4.6 pool clean-up worker
                 err("%s reads %s which sbh_init never sets" % (rel, v))
 slot_inits = [v for v in init_vars if re.match(r"sbh_(a_[rcy]|r_[rc])_\d+$", v)]
 if len(slot_inits) != 520:

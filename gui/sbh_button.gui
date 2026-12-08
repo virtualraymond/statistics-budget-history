@@ -67,4 +67,21 @@
 			}
 		}
 	}
+
+	# ---- v0.4.6 pool clean-up worker (invisible, one shot while the old probe variable sbh_p_fi exists): drops the All-time
+	# columns recorded before v0.4.0, which still include the Investment Pool Transfer ----
+	flowcontainer = {
+		datamodel = "[DataModelRepeatedItem(Select_int32(GetPlayer.MakeScope.Var('sbh_p_fi').IsSet, '(int32)1', '(int32)0'))]"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_poolfix_a
+					trigger_on_create = yes
+					on_start = "[GetScriptedGui('sbh_poolfix').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+		}
+	}
 }

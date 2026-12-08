@@ -17,19 +17,22 @@
 		widget = {
 			size = { 100% 100% }
 			textbox = {
-				position = { 40 76 }
+				position = { 40 84 }
 				size = { 920 24 }
 				align = left|nobaseline
 				fontsize = 14
 				text = "[SelectLocalization(GetVariableSystem.HasValue('sbh_view', 'rec'), 'sbh_sub_rec', 'sbh_sub_all')]"
 			}
 			button = {
-				position = { 40 104 }
+				position = { 40 110 }
 				size = { 130 26 }
 				using = default_button
 				using = select_button_sound
 				onclick = "[GetVariableSystem.Clear('sbh_view')]"
-				enabled = "[GetVariableSystem.HasValue('sbh_view', 'rec')]"
+				icon = {
+					visible = "[Not(GetVariableSystem.HasValue('sbh_view', 'rec'))]"
+					using = highlighted_square_selection
+				}
 				textbox = {
 					parentanchor = center
 					size = { 120 24 }
@@ -39,12 +42,15 @@
 				}
 			}
 			button = {
-				position = { 176 104 }
+				position = { 176 110 }
 				size = { 130 26 }
 				using = default_button
 				using = select_button_sound
 				onclick = "[GetVariableSystem.Set('sbh_view', 'rec')]"
-				enabled = "[Not(GetVariableSystem.HasValue('sbh_view', 'rec'))]"
+				icon = {
+					visible = "[GetVariableSystem.HasValue('sbh_view', 'rec')]"
+					using = highlighted_square_selection
+				}
 				textbox = {
 					parentanchor = center
 					size = { 120 24 }
@@ -54,7 +60,7 @@
 				}
 			}
 			textbox = {
-				position = { 330 108 }
+				position = { 330 114 }
 				size = { 630 22 }
 				align = left|nobaseline
 				fontsize = 14
@@ -67,7 +73,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_mx').GetValue, GetPlayer.MakeScope.Var('sbh_a_mx').GetValue)|K]"
+				raw_text = "@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nm').GetValue, GetPlayer.MakeScope.Var('sbh_a_nm').GetValue)|K]"
 			}
 			icon = {
 				position = { 100 150 }
@@ -82,7 +88,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_mx').GetValue, GetPlayer.MakeScope.Var('sbh_a_mx').GetValue), '(CFixedPoint)0.75')|K]"
+				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nm').GetValue, GetPlayer.MakeScope.Var('sbh_a_nm').GetValue), '(CFixedPoint)0.75')|K]"
 			}
 			icon = {
 				position = { 100 197 }
@@ -97,7 +103,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_mx').GetValue, GetPlayer.MakeScope.Var('sbh_a_mx').GetValue), '(CFixedPoint)0.5')|K]"
+				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nm').GetValue, GetPlayer.MakeScope.Var('sbh_a_nm').GetValue), '(CFixedPoint)0.5')|K]"
 			}
 			icon = {
 				position = { 100 245 }
@@ -112,7 +118,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_mx').GetValue, GetPlayer.MakeScope.Var('sbh_a_mx').GetValue), '(CFixedPoint)0.25')|K]"
+				raw_text = "@money![Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nm').GetValue, GetPlayer.MakeScope.Var('sbh_a_nm').GetValue), '(CFixedPoint)0.25')|K]"
 			}
 			icon = {
 				position = { 100 292 }
@@ -135,7 +141,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "+@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nx').GetValue, GetPlayer.MakeScope.Var('sbh_a_nx').GetValue)|K]"
+				raw_text = "+@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nn').GetValue, GetPlayer.MakeScope.Var('sbh_a_nn').GetValue)|K]"
 			}
 			textbox = {
 				position = { 24 416 }
@@ -143,7 +149,7 @@
 				align = right|nobaseline
 				fontsize = 12
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
-				raw_text = "-@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nx').GetValue, GetPlayer.MakeScope.Var('sbh_a_nx').GetValue)|K]"
+				raw_text = "-@money![Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_nn').GetValue, GetPlayer.MakeScope.Var('sbh_a_nn').GetValue)|K]"
 			}
 			textbox = {
 				position = { 24 381 }
@@ -12996,7 +13002,8 @@
 				}
 				icon = {
 					size = { 8 8 }
-					texture = "gfx/interface/backgrounds/circle_bg_simple.dds"
+					alpha = 1
+					texture = "gfx/interface/backgrounds/white.dds"
 					color = { 0.88 0.65 0.23 1 }
 				}
 			}
@@ -13009,7 +13016,7 @@
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
 				textbox = {
 					size = { 64 190 }
-					max_height = "[FixedPointToFloat(Max_CFixedPoint(Subtract_CFixedPoint(Subtract_CFixedPoint('(CFixedPoint)190', Min_CFixedPoint(Max_CFixedPoint(Multiply_CFixedPoint(Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_r_103').GetValue, GetPlayer.MakeScope.Var('sbh_a_lr').GetValue), Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_ppm').GetValue, GetPlayer.MakeScope.Var('sbh_a_ppm').GetValue)), '(CFixedPoint)0.00001'), '(CFixedPoint)0'), '(CFixedPoint)190')), '(CFixedPoint)8'), '(CFixedPoint)0.01'))]"
+					max_height = "[FixedPointToFloat(Max_CFixedPoint(Subtract_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_lry').GetValue, GetPlayer.MakeScope.Var('sbh_a_lry').GetValue), '(CFixedPoint)8'), '(CFixedPoint)0.01'))]"
 					raw_text = ""
 					alwaystransparent = yes
 				}
@@ -13037,7 +13044,8 @@
 				}
 				icon = {
 					size = { 8 8 }
-					texture = "gfx/interface/backgrounds/circle_bg_simple.dds"
+					alpha = 1
+					texture = "gfx/interface/backgrounds/white.dds"
 					color = { 0.88 0.33 0.25 1 }
 				}
 			}
@@ -13050,7 +13058,7 @@
 				visible = "[GetPlayer.MakeScope.Var('sbh_wk').IsSet]"
 				textbox = {
 					size = { 64 190 }
-					max_height = "[FixedPointToFloat(Max_CFixedPoint(Subtract_CFixedPoint(Subtract_CFixedPoint('(CFixedPoint)190', Min_CFixedPoint(Max_CFixedPoint(Multiply_CFixedPoint(Multiply_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_c_103').GetValue, GetPlayer.MakeScope.Var('sbh_a_lc').GetValue), Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_ppm').GetValue, GetPlayer.MakeScope.Var('sbh_a_ppm').GetValue)), '(CFixedPoint)0.00001'), '(CFixedPoint)0'), '(CFixedPoint)190')), '(CFixedPoint)8'), '(CFixedPoint)0.01'))]"
+					max_height = "[FixedPointToFloat(Max_CFixedPoint(Subtract_CFixedPoint(Select_CFixedPoint(GetVariableSystem.HasValue('sbh_view', 'rec'), GetPlayer.MakeScope.Var('sbh_r_lcy').GetValue, GetPlayer.MakeScope.Var('sbh_a_lcy').GetValue), '(CFixedPoint)8'), '(CFixedPoint)0.01'))]"
 					raw_text = ""
 					alwaystransparent = yes
 				}
@@ -14823,7 +14831,7 @@
 				size = { 200 20 }
 				align = right|nobaseline
 				fontsize = 11
-				raw_text = "Build v0.3.0 15:58"
+				raw_text = "Build v0.3.1 16:00"
 			}
 		}
 	}

@@ -50,6 +50,6 @@ flowcontainer = {
 		autoresize = yes
 		align = left|nobaseline
 		fontsize = 11
-		raw_text = "Statistics: Budget History v0.4.3 18:35"
+		raw_text = "Statistics: Budget History v0.4.4 18:50"
 	}
 }

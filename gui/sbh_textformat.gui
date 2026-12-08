@@ -1,7 +1,23 @@
-﻿# Budget History: invisible text used to make the game re-lay out chart pieces (generated)
+﻿# Budget History: text colours matching the chart pieces (generated)
 textformatting = {
 	format = {
 		name = sbh_hidden
-		format = "color:{0.0,0.0,0.0,0.0}"
+		format = "color:{0.0,0.0,0.0}"
+	}
+	format = {
+		name = sbh_tc0
+		format = "color:{0.31,0.68,0.43}"
+	}
+	format = {
+		name = sbh_tc1
+		format = "color:{0.76,0.28,0.23}"
+	}
+	format = {
+		name = sbh_tc2
+		format = "color:{0.88,0.33,0.25}"
+	}
+	format = {
+		name = sbh_tc3
+		format = "color:{0.88,0.65,0.23}"
 	}
 }

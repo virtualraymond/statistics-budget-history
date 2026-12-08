@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.3.2 16:12"
+BUILD = "v0.3.3 16:30"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -363,6 +363,9 @@ def fx_week():
         w.l("set_variable = { name = sbh_p_g value = investment_pool_gross_income }")
         w.l("set_variable = { name = sbh_p_n value = investment_pool_net_income }")
         w.l("set_variable = { name = sbh_p_o value = { value = var:sbh_p_g subtract = var:sbh_p_n } }")
+        w.l("set_variable = { name = sbh_p_fi value = fixed_income }")
+        w.l("set_variable = { name = sbh_p_fe value = fixed_expenses }")
+        w.l('debug_log = "sbh FIXED d=%s fi=%s fe=%s"' % (D, V("sbh_p_fi", "|4"), V("sbh_p_fe", "|4")))
         w.l('debug_log = "sbh POOL d=%s gross=%s net=%s out=%s"' % (D, V("sbh_p_g", "|4"), V("sbh_p_n", "|4"), V("sbh_p_o", "|4")))
     w.c()
     return w.text()
@@ -505,6 +508,9 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
     height likewise (size gives the unbound limit)."""
     L = ["textbox = {", "\tsize = { %d %d }" % (w, h)]
     if wexpr:
+        # v0.3.3: an empty textbox's natural width (~8 px lines, ~11 px net) capped wider columns, so after a merge
+        # (column width 15 px) the rows ended early; min_width forces the exact column width.
+        L.append("\tmin_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
         L.append("\tmax_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
     if hexpr:
         L.append("\tmax_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
@@ -697,6 +703,13 @@ content += swatch(CH_X + 440, 475, GREEN) + tb(CH_X + 456, 470, 110, 20, "sbh_le
 content += swatch(CH_X + 590, 475, RED_NET) + tb(CH_X + 606, 470, 110, 20, "sbh_leg_down", 12)
 content += tb(CH_X, 498, 580, 20, "sbh_note", 12)
 content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
+if not PROD:   # v0.3.3 probe: budget-panel getters (live) vs script values (last weekly pulse), to find a script source for the pool transfer
+    _g = lambda f: "@money![GetPlayer.%s|K]" % f
+    _s = lambda n: "@money![GetPlayer.MakeScope.Var('%s').GetValue|K]" % n
+    content += tb(CH_X - 40, 518, 900, 18, "CHECK panel: transfer %s, construction %s, income %s, expenses %s" % (
+        _g("GetInvestmentIncome"), _g("GetConstructionGoodsExpenses"), _g("PredictWeeklyIncome"), _g("GetWeeklyExpenses")), 11, raw=True)
+    content += tb(CH_X - 40, 536, 900, 18, "CHECK script: total_income %s, fixed_income %s, total_expenses %s, fixed_expenses %s" % (
+        _s("sbh_in_r"), _s("sbh_p_fi"), _s("sbh_in_c"), _s("sbh_p_fe")), 11, raw=True)
 
 window = ["default_popup = {",
           "\tname = \"sbh_window\"",

@@ -18860,6 +18860,9 @@ sbh_week = {
 	set_variable = { name = sbh_p_g value = investment_pool_gross_income }
 	set_variable = { name = sbh_p_n value = investment_pool_net_income }
 	set_variable = { name = sbh_p_o value = { value = var:sbh_p_g subtract = var:sbh_p_n } }
+	set_variable = { name = sbh_p_fi value = fixed_income }
+	set_variable = { name = sbh_p_fe value = fixed_expenses }
+	debug_log = "sbh FIXED d=[TimeKeeper.GetCurrentDate.GetString] fi=[THIS.GetCountry.MakeScope.Var('sbh_p_fi').GetValue|4] fe=[THIS.GetCountry.MakeScope.Var('sbh_p_fe').GetValue|4]"
 	debug_log = "sbh POOL d=[TimeKeeper.GetCurrentDate.GetString] gross=[THIS.GetCountry.MakeScope.Var('sbh_p_g').GetValue|4] net=[THIS.GetCountry.MakeScope.Var('sbh_p_n').GetValue|4] out=[THIS.GetCountry.MakeScope.Var('sbh_p_o').GetValue|4]"
 }
 

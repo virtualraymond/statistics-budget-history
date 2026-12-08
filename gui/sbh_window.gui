@@ -15975,7 +15975,7 @@
 				size = { 200 20 }
 				align = right|nobaseline
 				fontsize = 11
-				raw_text = "Build v0.4.3 18:30"
+				raw_text = "Build v0.4.3 18:35"
 			}
 		}
 	}

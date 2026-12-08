@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.4.3 18:30"
+BUILD = "v0.4.3 18:35"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -366,7 +366,7 @@ def fx_week():
         if k == NBITS:
             return
         w.o("if")
-        w.l("limit = { var:sbh_wb%d > 0 }" % k)
+        w.l("limit = { has_variable = sbh_wb%d var:sbh_wb%d > 0 }" % (k, k))   # unset in saves from before v0.4.3
         w.l(sv("sbh_wb%d" % k, 0))
         bump(k + 1)
         w.c()

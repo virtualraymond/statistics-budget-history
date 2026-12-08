@@ -18861,22 +18861,22 @@ sbh_week = {
 	set_variable = { name = sbh_in_c value = fixed_expenses }
 	sbh_step = yes
 	if = {
-		limit = { var:sbh_wb0 > 0 }
+		limit = { has_variable = sbh_wb0 var:sbh_wb0 > 0 }
 		set_variable = { name = sbh_wb0 value = 0 }
 		if = {
-			limit = { var:sbh_wb1 > 0 }
+			limit = { has_variable = sbh_wb1 var:sbh_wb1 > 0 }
 			set_variable = { name = sbh_wb1 value = 0 }
 			if = {
-				limit = { var:sbh_wb2 > 0 }
+				limit = { has_variable = sbh_wb2 var:sbh_wb2 > 0 }
 				set_variable = { name = sbh_wb2 value = 0 }
 				if = {
-					limit = { var:sbh_wb3 > 0 }
+					limit = { has_variable = sbh_wb3 var:sbh_wb3 > 0 }
 					set_variable = { name = sbh_wb3 value = 0 }
 					if = {
-						limit = { var:sbh_wb4 > 0 }
+						limit = { has_variable = sbh_wb4 var:sbh_wb4 > 0 }
 						set_variable = { name = sbh_wb4 value = 0 }
 						if = {
-							limit = { var:sbh_wb5 > 0 }
+							limit = { has_variable = sbh_wb5 var:sbh_wb5 > 0 }
 							set_variable = { name = sbh_wb5 value = 0 }
 						}
 						else = {

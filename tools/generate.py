@@ -8,7 +8,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod]
 """
 import os, sys, json
 
-BUILD = "v0.3.0 15:58"
+BUILD = "v0.3.1 16:00"
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line   # edit by hand on every change: "v<version> HH:MM" Pacific time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -74,12 +74,13 @@ def R(kind, i): return "sbh_r_%s_%d" % (kind, i)      # kind r c
 ALL_SLOT_VARS = ([A(k, i) for k in "rcy" for i in range(NSLOT)] + [R(k, i) for k in "rc" for i in range(NSLOT)])
 assert len(ALL_SLOT_VARS) == 520
 META_VARS = ["sbh_a_n", "sbh_a_w", "sbh_a_sr", "sbh_a_sc", "sbh_a_k", "sbh_a_cols", "sbh_a_mx", "sbh_a_nx", "sbh_a_ylast",
+             "sbh_a_nm", "sbh_a_nn", "sbh_r_nm", "sbh_r_nn", "sbh_a_lry", "sbh_a_lcy", "sbh_r_lry", "sbh_r_lcy", "sbh_t_yr", "sbh_t_yc", "sbh_t_s",
              "sbh_a_colw", "sbh_r_colw", "sbh_a_lr", "sbh_a_lc", "sbh_a_ppm", "sbh_r_ppm", "sbh_a_npm", "sbh_r_npm", "sbh_a_yo", "sbh_r_cnt", "sbh_r_mx", "sbh_r_nx", "sbh_wk", "sbh_y0",
              "sbh_in_r", "sbh_in_c", "sbh_t_ar", "sbh_t_ac", "sbh_t_d", "sbh_t_ix"]
 
 # ---------------- metadata ----------------
 files[".metadata/metadata.json"] = json.dumps({
-    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.3.0",
+    "name": "Statistics: Budget History", "id": MOD_ID, "version": "0.3.1",
     "supported_game_version": "1.15.*",
     "short_description": "Adds a Budget History window (weekly revenue, cost and net, kept for the whole game) to the Statistics mod.",
     "tags": ["Utilities"],
@@ -141,6 +142,10 @@ def y0_of(p):
     y, m = PAIRS[p]
     return "%d.%05d" % (y, int((m - 1) * 100000 / 12))    # truncated to 5 decimals like CFixedPoint
 
+# nice scale tops: {1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10} x 10^k, k = 2..10 (100 .. 1e11)
+NICE = sorted({m * 10 ** (k - 1) for k in range(2, 11) for m in (10, 12, 15, 20, 25, 30, 40, 50, 60, 80)} | {10 ** 11})
+NICE_GAP = 16        # minimum distance in px between the two end labels
+
 def fx_init():
     w = Out()
     w.o("sbh_init")
@@ -153,10 +158,12 @@ def fx_init():
         w.l(sv(n, 1))
     for n in ("sbh_a_colw", "sbh_r_colw"):
         w.l(sv(n, CHART_W))
+    for n in ("sbh_a_nm", "sbh_a_nn", "sbh_r_nm", "sbh_r_nn"):
+        w.l(sv(n, NICE[0]))
     for n in ("sbh_a_ppm", "sbh_r_ppm"):
-        w.l(sv(n, PLOT_H * 100000))          # pixels per 100,000 for max = 1
+        w.l(sv(n, PLOT_H * 100000 // NICE[0]))          # pixels per 100,000 for the smallest nice scale
     for n in ("sbh_a_npm", "sbh_r_npm"):
-        w.l(sv(n, NET_H // 2 * 100000))
+        w.l(sv(n, NET_H // 2 * 100000 // NICE[0]))
     # y0 = year + (month - 1) / 12 by binary search over (year, month) pairs 1836.1 .. 1999.12 using game_date
     def search(lo, hi):
         if lo == hi:
@@ -281,9 +288,46 @@ def fx_stats():
     w.l("set_variable = { name = sbh_a_colw value = { value = %d divide = var:sbh_a_cols } }" % CHART_W)
     w.l("set_variable = { name = sbh_r_colw value = { value = %d divide = var:sbh_r_cnt } }" % CHART_W)
     # pixels per 100,000 is not representable in CFixedPoint, 1e-5 is the smallest step): ppm = PLOT_H * 1e5 / max, npm = (NET_H / 2) * 1e5 / max net
+    # nice scale tops: the smallest candidate >= the maximum (generated comparison chain); the scale never clips (nice >= max)
+    for src, dst in (("a_mx", "a_nm"), ("a_nx", "a_nn"), ("r_mx", "r_nm"), ("r_nx", "r_nn")):
+        for j, cnd in enumerate(NICE):
+            w.o("if" if j == 0 else "else_if")
+            w.l("limit = { var:sbh_%s <= %d }" % (src, cnd))
+            w.l(sv("sbh_" + dst, cnd))
+            w.c()
+        w.o("else")
+        w.l(sv("sbh_" + dst, "var:sbh_" + src))
+        w.c()
     for pre in ("a", "r"):
-        w.l("set_variable = { name = sbh_%s_ppm value = { value = %d divide = var:sbh_%s_mx } }" % (pre, PLOT_H * 100000, pre))
-        w.l("set_variable = { name = sbh_%s_npm value = { value = %d divide = var:sbh_%s_nx } }" % (pre, NET_H // 2 * 100000, pre))
+        w.l("set_variable = { name = sbh_%s_ppm value = { value = %d divide = var:sbh_%s_nm } }" % (pre, PLOT_H * 100000, pre))
+        w.l("set_variable = { name = sbh_%s_npm value = { value = %d divide = var:sbh_%s_nn } }" % (pre, NET_H // 2 * 100000, pre))
+    # end labels: y (px from the top of the plot) of the latest revenue / cost label, pushed apart to at least NICE_GAP px
+    for pre, lr, lc in (("a", "sbh_a_lr", "sbh_a_lc"), ("r", "sbh_r_r_103", "sbh_r_c_103")):
+        for nm, src, out in (("yr", lr, "lry"), ("yc", lc, "lcy")):
+            w.l("set_variable = { name = sbh_t_%s value = { value = var:%s multiply = var:sbh_%s_ppm } }" % (nm, src, pre))
+            w.l("set_variable = { name = sbh_t_%s value = { value = var:sbh_t_%s multiply = 0.00001 } }" % (nm, nm))
+            w.l("set_variable = { name = sbh_t_%s value = { value = %d subtract = var:sbh_t_%s } }" % (nm, PLOT_H, nm))
+        w.l("set_variable = { name = sbh_%s_lry value = var:sbh_t_yr }" % pre)
+        w.l("set_variable = { name = sbh_%s_lcy value = var:sbh_t_yc }" % pre)
+        w.l("set_variable = { name = sbh_t_s value = { value = var:sbh_t_yr subtract = var:sbh_t_yc } }")
+        w.o("if")
+        w.l("limit = { var:sbh_t_s >= 0 }")        # revenue label is the lower one: it moves down, cost up
+        w.o("if")
+        w.l("limit = { var:sbh_t_s < %d }" % NICE_GAP)
+        w.l("set_variable = { name = sbh_t_s value = { value = %d subtract = var:sbh_t_s divide = 2 } }" % NICE_GAP)
+        w.l("change_variable = { name = sbh_%s_lry add = var:sbh_t_s }" % pre)
+        w.l("change_variable = { name = sbh_%s_lcy subtract = var:sbh_t_s }" % pre)
+        w.c()
+        w.c()
+        w.o("else")
+        w.l("set_variable = { name = sbh_t_s value = { value = 0 subtract = var:sbh_t_s } }")
+        w.o("if")
+        w.l("limit = { var:sbh_t_s < %d }" % NICE_GAP)
+        w.l("set_variable = { name = sbh_t_s value = { value = %d subtract = var:sbh_t_s divide = 2 } }" % NICE_GAP)
+        w.l("change_variable = { name = sbh_%s_lry subtract = var:sbh_t_s }" % pre)
+        w.l("change_variable = { name = sbh_%s_lcy add = var:sbh_t_s }" % pre)
+        w.c()
+        w.c()
     w.c()
     return w.text()
 
@@ -420,7 +464,7 @@ RED = "{ 0.88 0.33 0.25 1 }"
 GREEN = "{ 0.31 0.68 0.43 0.85 }"
 RED_NET = "{ 0.76 0.28 0.23 0.85 }"
 GOLD_FILL = "{ 0.88 0.65 0.23 0.28 }"
-DOT_TEX = "gfx/interface/backgrounds/circle_bg_simple.dds"
+DOT_TEX = WHITE_TEX      # circle_bg_simple.dds was not verified to be a solid tintable disc; a solid white square is proven
 TEAL = "{ 0.25 0.33 0.34 0.78 }"
 WHITE_TEX = "gfx/interface/backgrounds/white.dds"
 TRANSP_TEX = "gfx/interface/icons/generic_icons/transparent.dds"
@@ -573,9 +617,10 @@ def end_marks():
     for v, color in ((lr, GOLD), (lc, RED)):
         cy = sub(cfx(PLOT_H), lvl(v))
         L += vstack([piece(8, PLOT_H, hexpr=flr(sub(cy, cfx(4)))),
-                     ["icon = {", "\tsize = { 8 8 }", "\ttexture = \"%s\"" % DOT_TEX, "\tcolor = %s" % color, "}"]],
+                     ["icon = {", "\tsize = { 8 8 }", "\talpha = 1", "\ttexture = \"%s\"" % DOT_TEX, "\tcolor = %s" % color, "}"]],
                     x=CH_X + CHART_W - 4, y=CH_Y, vis=HAS_WK)
-        L += vstack([piece(64, PLOT_H, hexpr=flr(sub(cy, cfx(8)))),
+        ly = SEL("sbh_a_lry", "sbh_r_lry") if v == lr else SEL("sbh_a_lcy", "sbh_r_lcy")
+        L += vstack([piece(64, PLOT_H, hexpr=flr(sub(ly, cfx(8)))),
                      ["textbox = {", "\tsize = { 64 16 }", "\talign = left|nobaseline", "\tfontsize = 12", "\tcolor = %s" % color,
                       "\talwaystransparent = yes", "\traw_text = \"@money![%s|K]\"" % v, "}"]],
                     x=CH_X + CHART_W + 10, y=CH_Y, vis=HAS_WK)
@@ -602,21 +647,22 @@ def line(x, y, w, h, alpha):
     return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d %d }" % (w, h), "\talwaystransparent = yes",
             "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = { 1 1 1 %s }" % alpha, "}"]
 
-def view_button(x, text_key, onclick, enabled):
-    return ["button = {", "\tposition = { %d 104 }" % x, "\tsize = { 130 26 }", "\tusing = default_button", "\tusing = select_button_sound",
-            "\tonclick = \"[%s]\"" % onclick, "\tenabled = \"[%s]\"" % enabled,
+def view_button(x, text_key, onclick, selected):
+    return ["button = {", "\tposition = { %d 110 }" % x, "\tsize = { 130 26 }", "\tusing = default_button", "\tusing = select_button_sound",
+            "\tonclick = \"[%s]\"" % onclick,
+            "\ticon = {", "\t\tvisible = \"[%s]\"" % selected, "\t\tusing = highlighted_square_selection", "\t}",
             "\ttextbox = {", "\t\tparentanchor = center", "\t\tsize = { 120 24 }", "\t\ttext = \"%s\"" % text_key,
             "\t\talign = center|nobaseline", "\t\tfontsize = 13", "\t}", "}"]
 
 # ---------------- window ----------------
 HAS_WK = "GetPlayer.MakeScope.Var('sbh_wk').IsSet"
 content = []
-content += tb(40, 76, 920, 24, "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC, 14)
-content += view_button(40, "sbh_view_all", "GetVariableSystem.Clear('sbh_view')", REC)
-content += view_button(176, "sbh_view_rec", "GetVariableSystem.Set('sbh_view', 'rec')", "Not(%s)" % REC)
-content += tb(330, 108, 630, 22, "sbh_thisweek", 14, vis=HAS_WK)
-nx_txt = "@money![%s|K]" % SEL("sbh_a_nx", "sbh_r_nx")
-MXS = SEL("sbh_a_mx", "sbh_r_mx")
+content += tb(40, 84, 920, 24, "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC, 14)
+content += view_button(40, "sbh_view_all", "GetVariableSystem.Clear('sbh_view')", "Not(%s)" % REC)
+content += view_button(176, "sbh_view_rec", "GetVariableSystem.Set('sbh_view', 'rec')", REC)
+content += tb(330, 114, 630, 22, "sbh_thisweek", 14, vis=HAS_WK)
+nx_txt = "@money![%s|K]" % SEL("sbh_a_nn", "sbh_r_nn")
+MXS = SEL("sbh_a_nm", "sbh_r_nm")
 for f, lab in ((1, "1"), (0.75, "0.75"), (0.5, "0.5"), (0.25, "0.25")):
     ly = CH_Y + int(PLOT_H * (1 - f))
     val = MXS if f == 1 else "Multiply_CFixedPoint(%s, %s)" % (MXS, cfx(lab))

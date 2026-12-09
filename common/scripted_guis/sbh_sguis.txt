@@ -719,7 +719,7 @@ sbh_dev_unask_reset = {
 
 sbh_take = {
 	scope = country
-	saved_scopes = { sbh_v_inc sbh_v_poll sbh_v_cons sbh_v_divt sbh_v_tar sbh_v_mint sbh_v_shr sbh_v_pacti sbh_v_treai sbh_v_addi sbh_v_poolx sbh_v_cgoods sbh_v_gwag sbh_v_gslv sbh_v_ggood sbh_v_mwag sbh_v_mgood sbh_v_mslv sbh_v_sscon sbh_v_ssmnt sbh_v_msmnt sbh_v_port sbh_v_welf sbh_v_subs sbh_v_subv sbh_v_pacte sbh_v_treae sbh_v_intr sbh_v_adde sbh_v_pool }
+	saved_scopes = { sbh_v_inc sbh_v_poll sbh_v_cons sbh_v_divt sbh_v_tar sbh_v_mint sbh_v_shr sbh_v_pacti sbh_v_treai sbh_v_addi sbh_v_poolx sbh_v_cgoods sbh_v_gwag sbh_v_gslv sbh_v_ggood sbh_v_mwag sbh_v_mgood sbh_v_mslv sbh_v_sscon sbh_v_ssmnt sbh_v_msmnt sbh_v_port sbh_v_welf sbh_v_subs sbh_v_subv sbh_v_pacte sbh_v_treae sbh_v_intr sbh_v_adde sbh_v_pool sbh_v_toll sbh_v_mfee sbh_v_pbi sbh_v_pira sbh_v_shrl sbh_v_pbe sbh_v_mscon }
 	effect = {
 		if = {
 			limit = { has_variable = sbh_wk }
@@ -5769,7 +5769,7 @@ sbh_take = {
 					debug_log = "sbh TAKE negative rdiv=[THIS.GetCountry.MakeScope.Var('sbh_bi_rdiv').GetValue|2]"
 					set_variable = { name = sbh_bi_rdiv value = 0 }
 				}
-				set_variable = { name = sbh_bi_rtar value = { value = scope:sbh_v_tar } }
+				set_variable = { name = sbh_bi_rtar value = { value = scope:sbh_v_tar add = scope:sbh_v_toll add = scope:sbh_v_mfee } }
 				if = {
 					limit = { var:sbh_bi_rtar < 0 }
 					debug_log = "sbh TAKE negative rtar=[THIS.GetCountry.MakeScope.Var('sbh_bi_rtar').GetValue|2]"
@@ -5787,13 +5787,13 @@ sbh_take = {
 					debug_log = "sbh TAKE negative rshr=[THIS.GetCountry.MakeScope.Var('sbh_bi_rshr').GetValue|2]"
 					set_variable = { name = sbh_bi_rshr value = 0 }
 				}
-				set_variable = { name = sbh_bi_rabr value = { value = scope:sbh_v_pacti add = scope:sbh_v_treai } }
+				set_variable = { name = sbh_bi_rabr value = { value = scope:sbh_v_pacti add = scope:sbh_v_treai add = scope:sbh_v_pbi } }
 				if = {
 					limit = { var:sbh_bi_rabr < 0 }
 					debug_log = "sbh TAKE negative rabr=[THIS.GetCountry.MakeScope.Var('sbh_bi_rabr').GetValue|2]"
 					set_variable = { name = sbh_bi_rabr value = 0 }
 				}
-				set_variable = { name = sbh_bi_roth value = { value = scope:sbh_v_addi } }
+				set_variable = { name = sbh_bi_roth value = { value = scope:sbh_v_addi add = scope:sbh_v_pira } }
 				if = {
 					limit = { var:sbh_bi_roth < 0 }
 					debug_log = "sbh TAKE negative roth=[THIS.GetCountry.MakeScope.Var('sbh_bi_roth').GetValue|2]"
@@ -5817,7 +5817,7 @@ sbh_take = {
 					debug_log = "sbh TAKE negative cgg=[THIS.GetCountry.MakeScope.Var('sbh_bi_cgg').GetValue|2]"
 					set_variable = { name = sbh_bi_cgg value = 0 }
 				}
-				set_variable = { name = sbh_bi_carm value = { value = scope:sbh_v_mwag add = scope:sbh_v_mgood add = scope:sbh_v_mslv add = scope:sbh_v_sscon add = scope:sbh_v_ssmnt add = scope:sbh_v_msmnt add = scope:sbh_v_port } }
+				set_variable = { name = sbh_bi_carm value = { value = scope:sbh_v_mwag add = scope:sbh_v_mgood add = scope:sbh_v_mslv add = scope:sbh_v_sscon add = scope:sbh_v_mscon add = scope:sbh_v_ssmnt add = scope:sbh_v_msmnt add = scope:sbh_v_port } }
 				if = {
 					limit = { var:sbh_bi_carm < 0 }
 					debug_log = "sbh TAKE negative carm=[THIS.GetCountry.MakeScope.Var('sbh_bi_carm').GetValue|2]"
@@ -5835,7 +5835,7 @@ sbh_take = {
 					debug_log = "sbh TAKE negative csub=[THIS.GetCountry.MakeScope.Var('sbh_bi_csub').GetValue|2]"
 					set_variable = { name = sbh_bi_csub value = 0 }
 				}
-				set_variable = { name = sbh_bi_cabr value = { value = scope:sbh_v_pacte add = scope:sbh_v_treae } }
+				set_variable = { name = sbh_bi_cabr value = { value = scope:sbh_v_pacte add = scope:sbh_v_treae add = scope:sbh_v_pbe } }
 				if = {
 					limit = { var:sbh_bi_cabr < 0 }
 					debug_log = "sbh TAKE negative cabr=[THIS.GetCountry.MakeScope.Var('sbh_bi_cabr').GetValue|2]"
@@ -5847,7 +5847,7 @@ sbh_take = {
 					debug_log = "sbh TAKE negative cint=[THIS.GetCountry.MakeScope.Var('sbh_bi_cint').GetValue|2]"
 					set_variable = { name = sbh_bi_cint value = 0 }
 				}
-				set_variable = { name = sbh_bi_coth value = { value = scope:sbh_v_adde } }
+				set_variable = { name = sbh_bi_coth value = { value = scope:sbh_v_adde add = scope:sbh_v_shrl } }
 				if = {
 					limit = { var:sbh_bi_coth < 0 }
 					debug_log = "sbh TAKE negative coth=[THIS.GetCountry.MakeScope.Var('sbh_bi_coth').GetValue|2]"

@@ -127151,7 +127151,7 @@
 				size = { 200 20 }
 				align = right|nobaseline
 				fontsize = 11
-				raw_text = "Build v0.5.0 17:04"
+				raw_text = "Build v0.5.0 17:05"
 			}
 		}
 	}

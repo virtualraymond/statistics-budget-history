@@ -5740,7 +5740,7 @@ sbh_take = {
 					limit = { var:sbh_bi_roth < 0 }
 					set_variable = { name = sbh_bi_roth value = 0 }
 				}
-				set_variable = { name = sbh_bi_ccon value = { value = scope:sbh_v_cgoods subtract = scope:sbh_v_poolx } }
+				set_variable = { name = sbh_bi_ccon value = { value = scope:sbh_v_cgoods subtract = total_expenses add = fixed_expenses } }
 				if = {
 					limit = { var:sbh_bi_ccon < 0 }
 					set_variable = { name = sbh_bi_ccon value = 0 }
@@ -38021,6 +38021,10 @@ sbh_take = {
 				set_variable = { name = sbh_br_ypm value = { value = 4000000 divide = var:sbh_br_ynn } }
 				set_variable = { name = sbh_b_sumr value = { value = 0 add = var:sbh_bi_rtax add = var:sbh_bi_rcon add = var:sbh_bi_rdiv add = var:sbh_bi_rtar add = var:sbh_bi_rmin add = var:sbh_bi_rshr add = var:sbh_bi_rabr add = var:sbh_bi_roth } }
 				set_variable = { name = sbh_b_sumc value = { value = 0 add = var:sbh_bi_ccon add = var:sbh_bi_cgw add = var:sbh_bi_cgg add = var:sbh_bi_carm add = var:sbh_bi_cwel add = var:sbh_bi_csub add = var:sbh_bi_cabr add = var:sbh_bi_cint add = var:sbh_bi_coth } }
+				set_variable = { name = sbh_b_xe value = { value = total_expenses subtract = fixed_expenses } }
+				set_variable = { name = sbh_b_xi value = { value = total_income subtract = fixed_income } }
+				set_variable = { name = sbh_b_xc value = scope:sbh_v_cgoods }
+				set_variable = { name = sbh_b_xp value = scope:sbh_v_poolx }
 			}
 		}
 	}

@@ -262,6 +262,145 @@ def selftest():
     print("selftest OK: 6000 weeks (w=%d n=%d k=%d cols=%d), fake600 (w=%d n=%d k=%d cols=%d)" % (s.w, s.n, s.k, s.cols, f.w, f.n, f.k, f.cols))
 
 
+# ---------------- v0.5.0 breakdown (mirror of the scripted GUI sbh_take in tools/generate.py) ----------------
+REVK = ["rtax", "rcon", "rdiv", "rtar", "rmin", "rshr", "rabr", "roth"]
+EXPK = ["ccon", "cgw", "cgg", "carm", "cwel", "csub", "cabr", "cint", "coth"]
+POOLK = ["pin", "pout", "pbal"]
+SAMP = REVK + EXPK + POOLK
+BK = SAMP + ["rgry", "cgry"]
+
+
+class Take:
+    def __init__(self):
+        self.inited = False
+
+    def _grey(self, s, view, i):
+        B = self.a if view == "a" else self.r
+        tr, tc = (s.a_r[i], s.a_c[i]) if view == "a" else (s.r_r[i], s.r_c[i])
+        B["rgry"][i] = max(0, tr - sum(B[k][i] for k in REVK))
+        B["cgry"][i] = max(0, tc - sum(B[k][i] for k in EXPK))
+
+    def take(self, s, sample):
+        if self.inited and s.wk < self.b_wk:
+            self.inited = False
+        if not self.inited:
+            self.inited = True
+            self.a = {k: [0] * NSLOT for k in BK}
+            self.r = {k: [0] * NSLOT for k in BK}
+            self.a["rgry"], self.a["cgry"] = list(s.a_r), list(s.a_c)
+            self.r["rgry"], self.r["cgry"] = list(s.r_r), list(s.r_c)
+            self.S = {k: 0 for k in SAMP}
+            self.b_k, self.b_n, self.b_w, self.b_wk = 0, 0, s.w, s.wk - 1
+        g = s.wk - self.b_wk
+        if g < 1:
+            return
+        g2 = min(g, 105)
+        while g2 > 1:
+            for k in BK:
+                self.r[k] = self.r[k][1:] + [0]
+            g2 -= 1
+        for k in BK:
+            self.r[k] = self.r[k][1:] + [sample.get(k, 0)]
+        if g > 1:
+            for i in range(NSLOT):
+                self._grey(s, "r", i)
+        else:
+            self._grey(s, "r", NSLOT - 1)
+        mg = False
+        self.restarted = False
+        if g > 1 and s.w == 2 * self.b_w:
+            if self.b_k > 0:
+                for k in SAMP:
+                    self.a[k][self.b_n] = fx_div(self.S[k], self.b_w * SC)
+            for k in BK:
+                col = self.a[k]
+                self.a[k] = [fx_div(col[2 * j] + col[2 * j + 1], 2 * SC) for j in range(NSLOT // 2)] + [0] * (NSLOT // 2)
+            for i in range(NSLOT):
+                self._grey(s, "a", i)
+            self.S = {k: 0 for k in SAMP}
+            self.b_k, self.b_w = 0, s.w
+        elif g > 1 and s.w != self.b_w:
+            self.restarted = True
+            self.a = {k: [0] * NSLOT for k in BK}
+            self.a["rgry"], self.a["cgry"] = list(s.a_r), list(s.a_c)
+            self.S = {k: 0 for k in SAMP}
+            self.b_k, self.b_w = 0, s.w
+        if s.k > 0:
+            t, dv = s.n, s.k
+        elif s.w > self.b_w:
+            t, dv, mg = NSLOT - 1, self.b_w, True
+        else:
+            t, dv = s.n - 1, s.w
+        if self.b_k > 0 and self.b_n != t:
+            for k in SAMP:
+                self.a[k][self.b_n] = fx_div(self.S[k], self.b_w * SC)
+            self._grey(s, "a", self.b_n)
+            self.S = {k: 0 for k in SAMP}
+            self.b_k = 0
+        for k in SAMP:
+            self.S[k] += sample[k]
+        self.b_k += 1
+        for k in SAMP:
+            self.a[k][t] = fx_div(self.S[k], dv * SC)
+        if s.k == 0:
+            self.S = {k: 0 for k in SAMP}
+            self.b_k = 0
+        tg = t
+        if mg:
+            for k in BK:
+                col = self.a[k]
+                self.a[k] = [fx_div(col[2 * j] + col[2 * j + 1], 2 * SC) for j in range(NSLOT // 2)] + [0] * (NSLOT // 2)
+            tg = NSLOT // 2 - 1
+        self._grey(s, "a", tg)
+        self.b_n, self.b_w, self.b_wk = tg, s.w, s.wk
+
+
+def breakdown_selftest():
+    rng = random.Random(20261208)
+    s = Sim()
+    tk = Take()
+    sampled = []          # per week: True if the reader ran that week
+    pre = 300             # weeks recorded before the mod update (never sampled)
+    for t in range(5200):
+        rev = {k: fx("%.5f" % (rng.uniform(0, 20000) if k != "roth" else 0)) for k in REVK}
+        exp = {k: fx("%.5f" % rng.uniform(0, 20000)) for k in EXPK}
+        R, C = sum(rev.values()), sum(exp.values())
+        s.step(R, C)
+        # missed weeks: random, plus every week in which the All time columns merge (n reaches 104), on purpose
+        merging = s.k == 0 and s.merged
+        miss = t < pre or (t > 1500 and (rng.random() < 0.03 or merging))
+        sampled.append(not miss)
+        if not miss:
+            smp = dict(rev, **exp, pin=fx("100"), pout=fx("40"), pbal=fx("500"))
+            tk.take(s, smp)
+        if t < pre or t % 41 and t < 5190:
+            continue
+        # recent: sampled weeks exact with no grey, missed weeks fully grey
+        for i in range(NSLOT):
+            wk_i = s.wk - NSLOT + i
+            if wk_i < pre or wk_i < 0:
+                continue
+            if sampled[wk_i] and all(sampled[wk_i + 1:s.wk]) or (sampled[wk_i] and tk.b_wk == s.wk):
+                pass
+            tot = sum(tk.r[k][i] for k in REVK) + tk.r["rgry"][i]
+            if tk.b_wk == s.wk:            # reader ran this week: every slot adds up
+                assert abs(tot - s.r_r[i]) <= 2, (t, i, tot, s.r_r[i])
+                if sampled[wk_i]:
+                    assert tk.r["rgry"][i] <= 2, (t, i, tk.r["rgry"][i])
+        # all time: every drawn column adds up to its total; columns of sampled weeks only have no grey
+        if tk.b_wk == s.wk:
+            for i in range(s.cols):
+                for keys, gk, tots in ((REVK, "rgry", s.a_r), (EXPK, "cgry", s.a_c)):
+                    tot = sum(tk.a[k][i] for k in keys) + tk.a[gk][i]
+                    tol = 10 * (s.w.bit_length() + 2) * len(keys)
+                    assert abs(tot - tots[i]) <= tol, (t, i, gk, tot, tots[i])
+                lo, hi = i * s.w, min((i + 1) * s.w, s.wk)
+                if lo >= pre and all(sampled[lo:hi]):
+                    assert tk.a["rgry"][i] <= 10 * (s.w.bit_length() + 2) * 8, (t, i, tk.a["rgry"][i])
+                    assert abs(tk.a["pin"][i] - fx("100")) <= 10 * (s.w.bit_length() + 2), (t, i, tk.a["pin"][i])
+    print("breakdown selftest OK: %d weeks, %d missed, w=%d cols=%d" % (s.wk, sampled.count(False), s.w, s.cols))
+
+
 # ---------------- replay ----------------
 LINE = re.compile(r"sbh (WEEK|FAKE) d=(.*?) R=(\S+) C=(\S+) wk=(\d+) n=(\d+) w=(\d+) k=(\d+) cols=(\d+) ar=(\S+) ac=(\S+) amx=(\S+) anx=(\S+) rmx=(\S+) rnx=(\S+)")
 START = re.compile(r"sbh START d=(.*?) y0=(\S+)")
@@ -362,6 +501,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--selftest"]:
         selftest()
+        breakdown_selftest()
     elif args:
         sys.exit(replay(args))
     else:

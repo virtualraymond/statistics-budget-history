@@ -144,6 +144,24 @@ for i in range(NSLOT):
                 err("missing year key %s%s" % (pre, var))
 # every variable the GUI reads exists in the init list (520 slot variables + meta)
 init_vars = set(re.findall(r"set_variable = \{ name = (sbh_[a-z0-9_]+) value", fx_text.split("sbh_recent = {")[0]))
+# v0.5.0: the breakdown variables are set by the scripted GUI sbh_take: its first-run block sets every stored series
+# (22 series x 2 views x 104), the scales are set every week; the GUI only draws them once sbh_b_wk exists
+_sg = texts["common/scripted_guis/sbh_sguis.txt"]
+if "sbh_take = {" not in _sg:
+    err("scripted GUI sbh_take missing")
+else:
+    _take = _sg.split("sbh_take = {", 1)[1]
+    _first = _take.split("set_variable = { name = sbh_b_g value", 1)[0]
+    _slots = set(re.findall(r"set_variable = \{ name = (sbh_b[ar]_[a-z]+_\d+) value", _first))
+    if len(_slots) != 22 * 2 * NSLOT:
+        err("sbh_take first run sets %d breakdown slots, expected %d" % (len(_slots), 22 * 2 * NSLOT))
+    init_vars |= set(re.findall(r"set_variable = \{ name = (sbh_b[a-z0-9_]+) value", _take))
+    for t in ("rev", "exp", "pool", "abr"):
+        for v in "ar":
+            for i in range(NSLOT):
+                k = "sbh_b%s_%s_%d" % (t, v, i)
+                if k not in loc_defs or 'tooltip = "%s"' % k not in win:
+                    err("breakdown tooltip %s missing in loc or window" % k)
 for rel, t in texts.items():
     if rel.endswith((".gui", ".yml")):
         for v in set(re.findall(r"Var\('(sbh_[a-z0-9_]+)'\)", t)):

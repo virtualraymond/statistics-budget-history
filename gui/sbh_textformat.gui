@@ -20,4 +20,72 @@ textformatting = {
 		name = sbh_tc3
 		format = "color:{0.88,0.65,0.23}"
 	}
+	format = {
+		name = sbh_tc4
+		format = "color:{0.36,0.39,0.40}"
+	}
+	format = {
+		name = sbh_tc5
+		format = "color:{0.79,0.76,0.69}"
+	}
+	format = {
+		name = sbh_tc6
+		format = "color:{0.37,0.75,0.54}"
+	}
+	format = {
+		name = sbh_tc7
+		format = "color:{0.66,0.56,0.79}"
+	}
+	format = {
+		name = sbh_tc8
+		format = "color:{0.56,0.70,0.85}"
+	}
+	format = {
+		name = sbh_tc9
+		format = "color:{0.44,0.66,0.63}"
+	}
+	format = {
+		name = sbh_tc10
+		format = "color:{0.91,0.79,0.47}"
+	}
+	format = {
+		name = sbh_tc11
+		format = "color:{0.69,0.48,0.16}"
+	}
+	format = {
+		name = sbh_tc12
+		format = "color:{0.85,0.64,0.25}"
+	}
+	format = {
+		name = sbh_tc13
+		format = "color:{0.63,0.44,0.69}"
+	}
+	format = {
+		name = sbh_tc14
+		format = "color:{0.71,0.63,0.29}"
+	}
+	format = {
+		name = sbh_tc15
+		format = "color:{0.50,0.69,0.79}"
+	}
+	format = {
+		name = sbh_tc16
+		format = "color:{0.62,0.29,0.23}"
+	}
+	format = {
+		name = sbh_tc17
+		format = "color:{0.79,0.55,0.42}"
+	}
+	format = {
+		name = sbh_tc18
+		format = "color:{0.88,0.63,0.35}"
+	}
+	format = {
+		name = sbh_tc19
+		format = "color:{0.85,0.41,0.25}"
+	}
+	format = {
+		name = sbh_tc20
+		format = "color:{0.80,0.78,0.70}"
+	}
 }

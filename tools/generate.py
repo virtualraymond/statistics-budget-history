@@ -12,7 +12,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
 """
 import os, sys, json
 
-BUILD = "v0.4.7 10:59"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.5.0 17:04"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -522,6 +522,276 @@ def sg_poolfix():
     w.c()
     return w.text()
 sg = sg_poolfix() + chr(10) + sg
+
+# ---------------- v0.5.0 breakdown (Earned from / Spent on / Investment Pool / Other countries) ----------------
+# Script can only read budget totals; the single budget lines exist only in the interface (game/gui/budget_panel.gui getters).
+# A hidden worker in the launcher button runs once each time sbh_wk moves (right after the weekly pulse) and passes the
+# panel's numbers to the scripted GUI sbh_take as saved scopes (GuiScope...AddScope('x', MakeScopeValue(...)), read as
+# scope:x: the pattern of Better Politics Mod's polhook_sg). sbh_take stores them beside the totals. Everything lives in
+# scripted_guis + GUI + loc (no scripted_effects change). The Totals chart stays the source of truth: the grey
+# "not broken down" series = total - sum of the groups, so every stack ends at the total.
+# Interface values passed (scope name -> budget panel getter on GetPlayer)
+GSCOPES = [
+    ("inc", "GetIncomeTaxIncome"), ("poll", "GetPollTaxIncome"), ("cons", "PredictConsumptionTaxes"),
+    ("divt", "PredictDividendsTaxes"), ("tar", "PredictTariffs"), ("mint", "PredictMinting"),
+    ("shr", "PredictGovernmentShareDividends"), ("pacti", "PredictDiplomaticPactsIncome"), ("treai", "PredictTreatyIncome"),
+    ("addi", "GetModifier.GetValueFor('country_tax_income_add')"), ("poolx", "GetInvestmentIncome"),
+    ("cgoods", "GetConstructionGoodsExpenses"), ("gwag", "PredictGovernmentWagesExpenses"), ("gslv", "GetGovernmentSlavesExpenses"),
+    ("ggood", "GetGovernmentGoodsExpenses"), ("mwag", "PredictMilitaryWagesExpenses"), ("mgood", "GetMilitaryGoodsExpenses"),
+    ("mslv", "GetMilitarySlavesExpenses"), ("sscon", "GetSupplyShipConstructionGoodsExpenses"),
+    ("ssmnt", "GetSupplyShipMaintenanceExpenses"), ("msmnt", "GetMilitaryShipMaintenanceExpenses"), ("port", "GetPortConnectionExpenses"),
+    ("welf", "GetWelfarePaymentsExpenses"), ("subs", "GetSubsidiesExpenses"), ("subv", "GetSubventionsExpenses"),
+    ("pacte", "PredictDiplomaticPactsExpenses"), ("treae", "PredictTreatyExpenses"), ("intr", "GetInterestPayment"),
+    ("adde", "GetModifier.GetValueFor('country_expenses_add')"), ("pool", "GetInvestmentPool")]
+# groups: key, label, colour, value (script value body using scope:sbh_v_<name>)
+def SV(*names, minus=()):
+    s = "value = scope:sbh_v_%s" % names[0] + "".join(" add = scope:sbh_v_%s" % n for n in names[1:])
+    return s + "".join(" subtract = scope:sbh_v_%s" % n for n in minus)
+REV_G = [
+    ("rtax", "Taxes on people (income, poll)", "{ 0.85 0.64 0.25 1 }", SV("inc", "poll")),
+    ("rcon", "Consumption taxes", "{ 0.69 0.48 0.16 1 }", SV("cons")),
+    ("rdiv", "Dividend taxes", "{ 0.91 0.79 0.47 1 }", SV("divt")),
+    ("rtar", "Tariffs", "{ 0.44 0.66 0.63 1 }", SV("tar")),
+    ("rmin", "Minting", "{ 0.56 0.70 0.85 1 }", SV("mint")),
+    ("rshr", "Government-owned shares", "{ 0.66 0.56 0.79 1 }", SV("shr")),
+    ("rabr", "From other countries", "{ 0.37 0.75 0.54 1 }", SV("pacti", "treai")),
+    ("roth", "Other income", "{ 0.79 0.76 0.69 1 }", SV("addi"))]
+EXP_G = [
+    ("ccon", "Construction (no pool money)", "{ 0.85 0.41 0.25 1 }", SV("cgoods", minus=("poolx",))),
+    ("cgw", "Government wages", "{ 0.88 0.63 0.35 1 }", SV("gwag", "gslv")),
+    ("cgg", "Government goods", "{ 0.79 0.55 0.42 1 }", SV("ggood")),
+    ("carm", "Army and navy", "{ 0.62 0.29 0.23 1 }", SV("mwag", "mgood", "mslv", "sscon", "ssmnt", "msmnt", "port")),
+    ("cwel", "Welfare", "{ 0.50 0.69 0.79 1 }", SV("welf")),
+    ("csub", "Subsidies and subventions", "{ 0.71 0.63 0.29 1 }", SV("subs", "subv")),
+    ("cabr", "To other countries", "{ 0.37 0.75 0.54 1 }", SV("pacte", "treae")),
+    ("cint", "Interest", "{ 0.63 0.44 0.69 1 }", SV("intr")),
+    ("coth", "Other costs", "{ 0.79 0.76 0.69 1 }", SV("adde"))]
+GREY = "{ 0.36 0.39 0.40 1 }"
+POOL_G = [("pin", "Into the pool", "{ 0.85 0.64 0.25 1 }", "value = investment_pool_gross_income"),
+          ("pout", "Spent on private construction", "{ 0.44 0.66 0.63 1 }", "value = investment_pool_gross_income subtract = investment_pool_net_income"),
+          ("pbal", "Pool balance (average)", "{ 0.80 0.78 0.70 1 }", "value = scope:sbh_v_pool")]
+SAMPLED = REV_G + EXP_G + POOL_G                          # 20 series written from a sample
+BKEYS = [g[0] for g in SAMPLED] + ["rgry", "cgry"]        # 22 stored series
+REV_K = [g[0] for g in REV_G]
+EXP_K = [g[0] for g in EXP_G]
+def B(view, key, i): return "sbh_b%s_%s_%d" % (view, key, i)
+BMAX = 105        # longest gap shifted one week at a time ("Last 2 years" holds 104)
+
+def sg_take():
+    w = Out()
+    w.o("sbh_take")
+    w.l("scope = country")
+    w.l("saved_scopes = { %s }" % " ".join("sbh_v_" + n for n, _ in GSCOPES))
+    w.o("effect")
+    w.o("if")
+    w.l("limit = { has_variable = sbh_wk }")
+    # a smaller week counter than the last sample = history erased (TEST ONLY button): start the breakdown again
+    w.o("if")
+    w.l("limit = { has_variable = sbh_b_wk var:sbh_wk < var:sbh_b_wk }")
+    w.l("remove_variable = sbh_b_wk")
+    w.c()
+    w.o("if")
+    w.l("limit = { NOT = { has_variable = sbh_b_wk } }")
+    for v in "ar":
+        for key in BKEYS:
+            for i in range(NSLOT):
+                w.l(sv(B(v, key, i), 0))
+    for i in range(NSLOT):
+        w.l(sv(B("a", "rgry", i), "var:" + A("r", i)))
+        w.l(sv(B("a", "cgry", i), "var:" + A("c", i)))
+        w.l(sv(B("r", "rgry", i), "var:" + R("r", i)))
+        w.l(sv(B("r", "cgry", i), "var:" + R("c", i)))
+    for key, *_ in SAMPLED:
+        w.l(sv("sbh_bs_" + key, 0))
+    w.l(sv("sbh_b_k", 0))
+    w.l(sv("sbh_b_n", 0))
+    w.l(sv("sbh_b_w", "var:sbh_a_w"))
+    w.l("set_variable = { name = sbh_b_wk value = { value = var:sbh_wk subtract = 1 } }")
+    w.l("set_variable = { name = sbh_b_y0 value = { value = var:sbh_wk multiply = 7 divide = 365 add = var:sbh_y0 subtract = 0.49999 round = yes } }")
+    w.l('debug_log = "sbh TAKE START d=%s wk=%s y0=%s"' % (D, V("sbh_wk"), V("sbh_b_y0")))
+    w.c()
+    w.l("set_variable = { name = sbh_b_g value = { value = var:sbh_wk subtract = var:sbh_b_wk } }")
+    w.o("if")
+    w.l("limit = { var:sbh_b_g >= 1 }")
+    # 1. this week's numbers (negative values are stored as zero)
+    for key, _, _, body in SAMPLED:
+        w.l("set_variable = { name = sbh_bi_%s value = { %s } }" % (key, body))
+        w.o("if")
+        w.l("limit = { var:sbh_bi_%s < 0 }" % key)
+        w.l('debug_log = "sbh TAKE negative %s=%s"' % (key, V("sbh_bi_" + key, "|2")))
+        w.l(sv("sbh_bi_" + key, 0))
+        w.c()
+    # 2. Last 2 years: one shift per week (missed weeks get zeros, so their money shows grey)
+    def shift(src):
+        for key in BKEYS:
+            for i in range(NSLOT - 1):
+                w.l(sv(B("r", key, i), "var:" + B("r", key, i + 1)))
+        for key, *_ in SAMPLED:
+            w.l(sv(B("r", key, NSLOT - 1), src(key)))
+    def grey(view, i):
+        tr, tc = (A("r", i), A("c", i)) if view == "a" else (R("r", i), R("c", i))
+        for gk, tot, keys in (("rgry", tr, REV_K), ("cgry", tc, EXP_K)):
+            w.l("set_variable = { name = %s value = { value = var:%s %s } }" % (
+                B(view, gk, i), tot, " ".join("subtract = var:" + B(view, k, i) for k in keys)))
+            w.o("if")
+            w.l("limit = { var:%s < 0 }" % B(view, gk, i))
+            w.l(sv(B(view, gk, i), 0))
+            w.c()
+    w.l(sv("sbh_b_g2", "var:sbh_b_g"))
+    w.o("if")
+    w.l("limit = { var:sbh_b_g2 > %d }" % BMAX)
+    w.l(sv("sbh_b_g2", BMAX))
+    w.c()
+    w.o("while")
+    w.l("limit = { var:sbh_b_g2 > 1 }")
+    shift(lambda key: "0")
+    w.l(cv("sbh_b_g2", -1))
+    w.c()
+    shift(lambda key: "var:sbh_bi_" + key)
+    w.o("if")
+    w.l("limit = { var:sbh_b_g > 1 }")
+    for i in range(NSLOT):
+        grey("r", i)
+    w.c()
+    w.o("else")
+    grey("r", NSLOT - 1)
+    w.c()
+    # 3. All time. The pulse already ran sbh_open / sbh_close (and maybe sbh_merge): find the column this week went into.
+    w.l(sv("sbh_b_mg", 0))
+    w.l("set_variable = { name = sbh_b_w2 value = { value = var:sbh_b_w multiply = 2 } }")
+    w.o("if")
+    w.l("limit = { var:sbh_b_g > 1 var:sbh_a_w = var:sbh_b_w2 }")     # weeks missed across one merge: finish, merge, recount grey
+    w.o("if")
+    w.l("limit = { var:sbh_b_k > 0 }")
+    def fin_only(w2, i):
+        for key, *_ in SAMPLED:
+            w2.l("set_variable = { name = %s value = { value = var:sbh_bs_%s divide = var:sbh_b_w } }" % (B("a", key, i), key))
+    tree(w, "sbh_b_n", 0, NSLOT - 1, fin_only)
+    w.c()
+    for key in BKEYS:
+        for j in range(NSLOT // 2):
+            w.l("set_variable = { name = %s value = { value = var:%s add = var:%s divide = 2 } }" % (B("a", key, j), B("a", key, 2 * j), B("a", key, 2 * j + 1)))
+        for j in range(NSLOT // 2, NSLOT):
+            w.l(sv(B("a", key, j), 0))
+    for i in range(NSLOT):
+        grey("a", i)
+    for key, *_ in SAMPLED:
+        w.l(sv("sbh_bs_" + key, 0))
+    w.l(sv("sbh_b_k", 0))
+    w.l(sv("sbh_b_w", "var:sbh_a_w"))
+    w.l('debug_log = "sbh TAKE gap across a merge: merged d=%s gap=%s"' % (D, V("sbh_b_g")))
+    w.c()
+    w.o("else_if")
+    w.l("limit = { var:sbh_b_g > 1 NOT = { var:sbh_a_w = var:sbh_b_w } }")      # weeks missed across several merges: start All time again
+    for key in BKEYS:
+        for i in range(NSLOT):
+            if key == "rgry":
+                w.l(sv(B("a", key, i), "var:" + A("r", i)))
+            elif key == "cgry":
+                w.l(sv(B("a", key, i), "var:" + A("c", i)))
+            else:
+                w.l(sv(B("a", key, i), 0))
+    for key, *_ in SAMPLED:
+        w.l(sv("sbh_bs_" + key, 0))
+    w.l(sv("sbh_b_k", 0))
+    w.l(sv("sbh_b_w", "var:sbh_a_w"))
+    w.l('debug_log = "sbh TAKE gap across a merge: All time breakdown restarted d=%s gap=%s"' % (D, V("sbh_b_g")))
+    w.c()
+    w.o("if")
+    w.l("limit = { var:sbh_a_k > 0 }")                 # the open column n holds k weeks
+    w.l(sv("sbh_b_t", "var:sbh_a_n"))
+    w.l(sv("sbh_b_dv", "var:sbh_a_k"))
+    w.c()
+    w.o("else_if")
+    w.l("limit = { var:sbh_a_w > var:sbh_b_w }")        # the week closed column 103 and the pulse merged it into 51
+    w.l(sv("sbh_b_t", NSLOT - 1))
+    w.l(sv("sbh_b_dv", "var:sbh_b_w"))
+    w.l(sv("sbh_b_mg", 1))
+    w.c()
+    w.o("else")                                         # the week closed column n - 1
+    w.l("set_variable = { name = sbh_b_t value = { value = var:sbh_a_n subtract = 1 } }")
+    w.l(sv("sbh_b_dv", "var:sbh_a_w"))
+    w.c()
+    # weeks were missed and the earlier sums belong to another column: finish that column first
+    w.o("if")
+    w.l("limit = { var:sbh_b_k > 0 NOT = { var:sbh_b_n = var:sbh_b_t } }")
+    def fin_leaf(w2, i):
+        for key, *_ in SAMPLED:
+            w2.l("set_variable = { name = %s value = { value = var:sbh_bs_%s divide = var:sbh_b_w } }" % (B("a", key, i), key))
+        grey("a", i)
+    tree(w, "sbh_b_n", 0, NSLOT - 1, fin_leaf)
+    for key, *_ in SAMPLED:
+        w.l(sv("sbh_bs_" + key, 0))
+    w.l(sv("sbh_b_k", 0))
+    w.c()
+    for key, *_ in SAMPLED:
+        w.l(cv("sbh_bs_" + key, "var:sbh_bi_" + key))
+    w.l(cv("sbh_b_k", 1))
+    def put_leaf(w2, i):
+        for key, *_ in SAMPLED:
+            w2.l("set_variable = { name = %s value = { value = var:sbh_bs_%s divide = var:sbh_b_dv } }" % (B("a", key, i), key))
+    tree(w, "sbh_b_t", 0, NSLOT - 1, put_leaf)
+    w.o("if")
+    w.l("limit = { var:sbh_a_k = 0 }")
+    for key, *_ in SAMPLED:
+        w.l(sv("sbh_bs_" + key, 0))
+    w.l(sv("sbh_b_k", 0))
+    w.c()
+    w.l(sv("sbh_b_tg", "var:sbh_b_t"))
+    w.o("if")
+    w.l("limit = { var:sbh_b_mg = 1 }")
+    for key in BKEYS:
+        for j in range(NSLOT // 2):
+            w.l("set_variable = { name = %s value = { value = var:%s add = var:%s divide = 2 } }" % (B("a", key, j), B("a", key, 2 * j), B("a", key, 2 * j + 1)))
+        for j in range(NSLOT // 2, NSLOT):
+            w.l(sv(B("a", key, j), 0))
+    w.l(sv("sbh_b_tg", NSLOT // 2 - 1))
+    w.c()
+    tree(w, "sbh_b_tg", 0, NSLOT - 1, lambda w2, i: grey("a", i))
+    w.l(sv("sbh_b_n", "var:sbh_b_tg"))
+    w.l(sv("sbh_b_w", "var:sbh_a_w"))
+    w.l(sv("sbh_b_wk", "var:sbh_wk"))
+    # 4. scales of the Investment Pool and Other countries tabs (Earned / Spent use the Totals scale)
+    for v in "ar":
+        for mx, keys in (("pmx", ("pin", "pout")), ("bmx", ("pbal",)), ("xmx", ("rabr", "cabr"))):
+            w.l(sv("sbh_b%s_%s" % (v, mx), 1))
+            for i in range(NSLOT):
+                for key in keys:
+                    w.o("if")
+                    w.l("limit = { var:%s > var:sbh_b%s_%s }" % (B(v, key, i), v, mx))
+                    w.l(sv("sbh_b%s_%s" % (v, mx), "var:" + B(v, key, i)))
+                    w.c()
+        w.l(sv("sbh_b%s_ynx" % v, 1))
+        for i in range(NSLOT):
+            w.l("set_variable = { name = sbh_t_d value = { value = var:%s subtract = var:%s abs = yes } }" % (B(v, "rabr", i), B(v, "cabr", i)))
+            w.o("if")
+            w.l("limit = { var:sbh_t_d > var:sbh_b%s_ynx }" % v)
+            w.l(sv("sbh_b%s_ynx" % v, "var:sbh_t_d"))
+            w.c()
+        for src, dst, px in (("pmx", "pnm", PLOT_H), ("bmx", "bnm", NET_H), ("xmx", "xnm", PLOT_H), ("ynx", "ynn", NET_H // 2)):
+            for j, cnd in enumerate(NICE):
+                w.o("if" if j == 0 else "else_if")
+                w.l("limit = { var:sbh_b%s_%s <= %d }" % (v, src, cnd))
+                w.l(sv("sbh_b%s_%s" % (v, dst), cnd))
+                w.c()
+            w.o("else")
+            w.l(sv("sbh_b%s_%s" % (v, dst), "var:sbh_b%s_%s" % (v, src)))
+            w.c()
+            w.l("set_variable = { name = sbh_b%s_%spm value = { value = %d divide = var:sbh_b%s_%s } }" % (v, dst[0], px * 100000, v, dst))
+    # 5. log: the groups must add up to the totals the pulse recorded (R, C)
+    w.l("set_variable = { name = sbh_b_sumr value = { value = 0 %s } }" % " ".join("add = var:sbh_bi_" + k for k in REV_K))
+    w.l("set_variable = { name = sbh_b_sumc value = { value = 0 %s } }" % " ".join("add = var:sbh_bi_" + k for k in EXP_K))
+    w.l('debug_log = "sbh TAKE d=%s wk=%s gap=%s t=%s dv=%s mg=%s n=%s k=%s w=%s R=%s sumR=%s C=%s sumC=%s greyR=%s greyC=%s"' % (
+        D, V("sbh_wk"), V("sbh_b_g"), V("sbh_b_t"), V("sbh_b_dv"), V("sbh_b_mg"), V("sbh_a_n"), V("sbh_a_k"), V("sbh_a_w"),
+        V("sbh_in_r", "|2"), V("sbh_b_sumr", "|2"), V("sbh_in_c", "|2"), V("sbh_b_sumc", "|2"),
+        V(B("r", "rgry", NSLOT - 1), "|2"), V(B("r", "cgry", NSLOT - 1), "|2")))
+    w.l('debug_log = "sbh TAKEV d=%s %s"' % (D, " ".join("%s=%s" % (k, V("sbh_bi_" + k, "|2")) for k, *_ in SAMPLED)))
+    w.c()
+    w.c()
+    w.c()
+    w.c()
+    return w.text()
+sg += chr(10) + sg_take()
 files["common/scripted_guis/sbh_sguis.txt"] = sg
 
 # ---------------- scripted widgets registration ----------------
@@ -558,6 +828,7 @@ RED = "{ 0.88 0.33 0.25 1 }"
 GREEN = "{ 0.31 0.68 0.43 0.85 }"
 RED_NET = "{ 0.76 0.28 0.23 0.85 }"
 GOLD_FILL = "{ 0.88 0.65 0.23 0.28 }"
+GREEN_LINE = "{ 0.37 0.75 0.54 1 }"   # v0.5.0: money received from other countries
 DOT_TEX = "gfx/interface/backgrounds/white.dds"      # circle_bg_simple.dds was not verified to be a solid tintable disc; a solid white square is proven
 TEAL = "{ 0.25 0.33 0.34 0.78 }"
 WHITE_TEX = "gfx/interface/backgrounds/white.dds"
@@ -565,8 +836,9 @@ TRANSP_TEX = "gfx/interface/icons/generic_icons/transparent.dds"
 BAD_TEX = "gfx/interface/progressbar/progressbar_bad.dds"
 WHITEBAR_TEX = "gfx/interface/progressbar/progressbar_white.dds"
 
-CH_X, CH_Y, CH_H = 100, 150, 190       # main chart origin and height
-NET_Y, NET_H = 350, 80                  # net strip (zero line in the middle)
+DY = 36                                 # v0.5.0: the tab row above the chart moves everything down
+CH_X, CH_Y, CH_H = 100, 150 + DY, 190  # main chart origin and height
+NET_Y, NET_H = 350 + DY, 80             # net strip (zero line in the middle)
 
 def cfx(x):
     return "'(CFixedPoint)%s'" % x
@@ -662,12 +934,24 @@ def vstack(parts, x=None, y=None, vis=None, name=None):
     L.append("}")
     return L
 
+CUR_TAB = "tot"
+TABS = [("tot", "sbh_tab_tot"), ("rev", "sbh_tab_rev"), ("exp", "sbh_tab_exp"), ("pool", "sbh_tab_pool"), ("abr", "sbh_tab_abr")]
+def TABC(t):
+    return "Not(GetVariableSystem.Exists('sbh_tab'))" if t == "tot" else "GetVariableSystem.HasValue('sbh_tab', '%s')" % t
+def TAB_IN(*ts):
+    out = TABC(ts[0])
+    for t in ts[1:]:
+        out = "Or(%s, %s)" % (out, TABC(t))
+    return out
 def view_vis():
+    has = HAS_WK if CUR_TAB == "tot" else HAS_B
     if VIEW == "a":
-        return "And(%s, Not(%s))" % (HAS_WK, REC)
-    if VIEW == "r":
-        return "And(%s, %s)" % (HAS_WK, REC)
-    return HAS_WK
+        base = "And(%s, Not(%s))" % (has, REC)
+    elif VIEW == "r":
+        base = "And(%s, %s)" % (has, REC)
+    else:
+        base = has
+    return "And(%s, %s)" % (base, TABC(CUR_TAB))
 
 def hlayer(items, y=0):
     """a horizontal row of column items at the chart origin; ignoreinvisible packs the visible columns, whose widths sum to CHART_W."""
@@ -781,58 +1065,191 @@ def tb(x, y, w, h, text, size=13, align="left|nobaseline", extra=None, raw=False
 def swatch(x, y, color):
     return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { 10 10 }", "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = %s" % color, "}"]
 
-def line(x, y, w, h, alpha):
-    return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d %d }" % (w, h), "\talwaystransparent = yes",
-            "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = { 1 1 1 %s }" % alpha, "}"]
+def line(x, y, w, h, alpha, vis=None):
+    return (["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d %d }" % (w, h), "\talwaystransparent = yes",
+             "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = { 1 1 1 %s }" % alpha] + (["\tvisible = \"[%s]\"" % vis] if vis else []) + ["}"])
 
-def view_button(x, text_key, onclick, selected):
-    return ["button = {", "\tposition = { %d 110 }" % x, "\tsize = { 130 26 }", "\tusing = default_button", "\tusing = select_button_sound",
+def view_button(x, text_key, onclick, selected, y=110 + DY, wd=130):
+    return ["button = {", "\tposition = { %d %d }" % (x, y), "\tsize = { %d 26 }" % wd, "\tusing = default_button", "\tusing = select_button_sound",
             "\tonclick = \"[%s]\"" % onclick,
             "\ticon = {", "\t\tvisible = \"[%s]\"" % selected, "\t\tusing = highlighted_square_selection", "\t}",
-            "\ttextbox = {", "\t\tparentanchor = center", "\t\tsize = { 120 24 }", "\t\ttext = \"%s\"" % text_key,
+            "\ttextbox = {", "\t\tparentanchor = center", "\t\tsize = { %d 24 }" % (wd - 10), "\t\ttext = \"%s\"" % text_key,
             "\t\talign = center|nobaseline", "\t\tfontsize = 13", "\t}", "}"]
 
 # ---------------- window ----------------
 HAS_WK = "GetPlayer.MakeScope.Var('sbh_wk').IsSet"
+HAS_B = "And(%s, GetPlayer.MakeScope.Var('sbh_b_wk').IsSet)" % HAS_WK
 content = []
-content += tb(40, 84, 920, 24, "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC, 14)
+# v0.5.0 tab row: Totals (the chart as before) and the four breakdown tabs
+for j, (t, key) in enumerate(TABS):
+    onclick = "GetVariableSystem.Clear('sbh_tab')" if t == "tot" else "GetVariableSystem.Set('sbh_tab', '%s')" % t
+    content += view_button(40 + j * 184, key, onclick, TABC(t), y=84, wd=176)
+SUBTITLE = "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC
+content += tb(40, 84 + DY, 920, 24, SUBTITLE, 14, vis=TABC("tot"))
+for t in ("rev", "exp", "pool", "abr"):
+    content += tb(40, 84 + DY, 920, 24, "sbh_bsub_%s" % t, 14, vis=TABC(t))
 content += view_button(40, "sbh_view_all", "GetVariableSystem.Clear('sbh_view')", "Not(%s)" % REC)
 content += view_button(176, "sbh_view_rec", "GetVariableSystem.Set('sbh_view', 'rec')", REC)
-content += tb(330, 114, 630, 22, "sbh_thisweek", 14, vis=HAS_WK)
-nx_txt = "@money![%s|K]" % SEL("sbh_a_nn", "sbh_r_nn")
-MXS = SEL("sbh_a_nm", "sbh_r_nm")
-for f, lab in ((1, "1"), (0.75, "0.75"), (0.5, "0.5"), (0.25, "0.25")):
-    ly = CH_Y + int(PLOT_H * (1 - f))
-    val = MXS if f == 1 else "Multiply_CFixedPoint(%s, %s)" % (MXS, cfx(lab))
-    content += tb(24, ly - 9, 72, 18, "@money![%s|K]" % val, 12, "right|nobaseline", raw=True, vis=HAS_WK)
-    content += line(CH_X, ly, CHART_W, 1, 0.25 if f != 1 else 0.25)
+content += tb(330, 114 + DY, 630, 22, "sbh_thisweek", 14, vis="And(%s, %s)" % (HAS_WK, TABC("tot")))
+content += tb(330, 114 + DY, 630, 22, "sbh_bsince", 14, vis="And(%s, Not(%s))" % (HAS_B, TABC("tot")))
+
+def ylabels(MXS, vis):
+    out = []
+    for f, lab in ((1, "1"), (0.75, "0.75"), (0.5, "0.5"), (0.25, "0.25")):
+        ly = CH_Y + int(PLOT_H * (1 - f))
+        val = MXS if f == 1 else "Multiply_CFixedPoint(%s, %s)" % (MXS, cfx(lab))
+        out += tb(24, ly - 9, 72, 18, "@money![%s|K]" % val, 12, "right|nobaseline", raw=True, vis=vis)
+    return out
+TOT_LIKE = TAB_IN("tot", "rev", "exp")
+content += ylabels(SEL("sbh_a_nm", "sbh_r_nm"), "And(%s, %s)" % (HAS_WK, TOT_LIKE))
+content += ylabels(SEL("sbh_ba_pnm", "sbh_br_pnm"), "And(%s, %s)" % (HAS_B, TABC("pool")))
+content += ylabels(SEL("sbh_ba_xnm", "sbh_br_xnm"), "And(%s, %s)" % (HAS_B, TABC("abr")))
+for f in (1, 0.75, 0.5, 0.25):
+    content += line(CH_X, CH_Y + int(PLOT_H * (1 - f)), CHART_W, 1, 0.25)
 content += tb(24, CH_Y + CH_H - 9, 72, 18, "@money!0", 12, "right|nobaseline", raw=True, vis=HAS_WK)
-content += tb(24, NET_Y - 2, 72, 18, "+" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
-content += tb(24, NET_Y + NET_H - 14, 72, 18, "-" + nx_txt, 12, "right|nobaseline", raw=True, vis=HAS_WK)
-content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_net_label", 12, "right|nobaseline", vis=HAS_WK)
+# net strip labels: Totals (net of revenue and cost) and Other countries (net of received and paid)
+for t, nn in (("tot", SEL("sbh_a_nn", "sbh_r_nn")), ("abr", SEL("sbh_ba_ynn", "sbh_br_ynn"))):
+    vis = "And(%s, %s)" % (HAS_WK if t == "tot" else HAS_B, TABC(t))
+    nx_txt = "@money![%s|K]" % nn
+    content += tb(24, NET_Y - 2, 72, 18, "+" + nx_txt, 12, "right|nobaseline", raw=True, vis=vis)
+    content += tb(24, NET_Y + NET_H - 14, 72, 18, "-" + nx_txt, 12, "right|nobaseline", raw=True, vis=vis)
+    content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_net_label", 12, "right|nobaseline", vis=vis)
+# Investment Pool tab: the balance strip runs from 0 (bottom) to its own scale (top)
+vis_pool = "And(%s, %s)" % (HAS_B, TABC("pool"))
+content += tb(24, NET_Y - 2, 72, 18, "@money![%s|K]" % SEL("sbh_ba_bnm", "sbh_br_bnm"), 12, "right|nobaseline", raw=True, vis=vis_pool)
+content += tb(24, NET_Y + NET_H - 14, 72, 18, "@money!0", 12, "right|nobaseline", raw=True, vis=vis_pool)
+content += tb(24, NET_Y + NET_H // 2 - 9, 72, 18, "sbh_bal_label", 12, "right|nobaseline", vis=vis_pool)
 content += line(CH_X, CH_Y + CH_H, CHART_W, 1, 0.6)
-content += line(CH_X, NET_Y + NET_H // 2, CHART_W, 1, 0.6)
+content += line(CH_X, NET_Y + NET_H // 2, CHART_W, 1, 0.6, vis=TAB_IN("tot", "abr"))
+content += line(CH_X, NET_Y + NET_H, CHART_W, 1, 0.6, vis=TABC("pool"))
+
+def BV(key, i):
+    return PV(B(VIEW, key, i))
+
+def stack_layer(groups, which, grey_key):
+    """Earned / Spent: one stacked column per slot, groups from the bottom up and the grey rest on top; the stack ends at the
+    Totals value of the column (same scale as the Totals tab)."""
+    items = []
+    for i in range(NSLOT):
+        tot = vals(i)[which]
+        parts = [piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cfx(PLOT_H), lvl(tot))))]
+        alpha = open_alpha(i) if VIEW == "a" else None
+        for key, color in [(grey_key, GREY)] + [(g[0], g[2]) for g in reversed(groups)]:
+            parts.append(piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(lvl(BV(key, i))), color=color, alpha=alpha))
+        items.append(vstack(parts, vis=vis_col(i)))
+    return hlayer(items)
+
+def hstack(parts, vis=None):
+    L = ["flowcontainer = {", "\tdirection = horizontal", "\tspacing = 0", "\tignoreinvisible = yes", "\talwaystransparent = yes"]
+    if vis:
+        L.append("\tvisible = \"[%s]\"" % vis)
+    for p in parts:
+        L += ["\t" + t for t in p]
+    L.append("}")
+    return L
+
+def pair_layer(k1, c1, k2, c2, ppm_var):
+    """Investment Pool / Other countries: two half-width columns side by side per slot, own scale."""
+    items = []
+    ppm = SEL("sbh_ba_%s" % ppm_var, "sbh_br_%s" % ppm_var)
+    half = "Multiply_CFixedPoint(%s, %s)" % (COLW(), cfx("0.5"))
+    alpha = None
+    for i in range(NSLOT):
+        cols = []
+        for key, color in ((k1, c1), (k2, c2)):
+            h = clamp(raw_h(BV(key, i), ppm), PLOT_H)
+            cols.append(vstack([piece(CW_MAX, PLOT_H, wexpr=half, hexpr=flr(sub(cfx(PLOT_H), h))),
+                                piece(CW_MAX, PLOT_H, wexpr=half, hexpr=flr(h), color=color,
+                                      alpha=open_alpha(i) if VIEW == "a" else None)]))
+        items.append(hstack(cols, vis=vis_col(i)))
+    return hlayer(items)
+
+def bal_layer(key, color):
+    items = []
+    ppm = SEL("sbh_ba_bpm", "sbh_br_bpm")
+    for i in range(NSLOT):
+        h = clamp(raw_h(BV(key, i), ppm), NET_H)
+        items.append(vstack([piece(CW_MAX, NET_H, wexpr=COLW(), hexpr=flr(sub(cfx(NET_H), h))),
+                             piece(CW_MAX, NET_H, wexpr=COLW(), hexpr=flr(h), color=color,
+                                   alpha=open_alpha(i) if VIEW == "a" else None)], vis=vis_col(i)))
+    return hlayer(items, NET_Y - CH_Y)
+
+def abr_net_layer():
+    half = NET_H // 2
+    npm = SEL("sbh_ba_ypm", "sbh_br_ypm")
+    items = []
+    for i in range(NSLOT):
+        r, c = BV("rabr", i), BV("cabr", i)
+        up = clamp(raw_h(sub(r, c), npm), half)
+        down = clamp(raw_h(sub(c, r), npm), half)
+        items.append(vstack([piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(sub(cfx(half), up))),
+                             piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(up), color=GREEN,
+                                   vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(r, c), cfx(0))),
+                             piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(down), color=RED_NET,
+                                   vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(c, r), cfx(0)))], vis=vis_col(i)))
+    return hlayer(items, NET_Y - CH_Y)
+
+def tab_hit_layer(t):
+    items = []
+    for i in range(NSLOT):
+        vis = vis_all(i) if VIEW == "a" else vis_rec(i)
+        items.append(piece(CW_MAX, NET_Y - CH_Y + NET_H, wexpr=COLW(), vis=vis, tooltip="sbh_b%s_%s_%d" % (t, VIEW, i)))
+    return hlayer(items)
+
 for VIEW in ("a", "r"):
+    CUR_TAB = "tot"
     if STYLE == "B":
         content += fill_layer()
     content += net_layer()
     content += h_layer("c", RED) + v_layer("c", RED)
     content += h_layer("r", GOLD) + v_layer("r", GOLD)
     content += end_marks()
+    CUR_TAB = "rev"
+    content += stack_layer(REV_G, 0, "rgry")
+    CUR_TAB = "exp"
+    content += stack_layer(EXP_G, 1, "cgry")
+    CUR_TAB = "pool"
+    content += pair_layer("pin", POOL_G[0][2], "pout", POOL_G[1][2], "ppm")
+    content += bal_layer("pbal", POOL_G[2][2])
+    CUR_TAB = "abr"
+    content += pair_layer("rabr", GREEN_LINE, "cabr", RED, "xpm")
+    content += abr_net_layer()
 for VIEW in ("a", "r"):
+    CUR_TAB = "tot"
     content += hit_layer()     # on top of both charts
+    for CUR_TAB in ("rev", "exp", "pool", "abr"):
+        content += tab_hit_layer(CUR_TAB)
 VIEW = None
-content += tb(CH_X, 150, CHART_W, 200, "sbh_empty", 20, "center|nobaseline", vis="Not(%s)" % HAS_WK)
+CUR_TAB = "tot"
+content += tb(CH_X, CH_Y, CHART_W, 200, "sbh_empty", 20, "center|nobaseline", vis="Not(%s)" % HAS_WK)
+content += tb(CH_X, CH_Y, CHART_W, 200, "sbh_bempty", 20, "center|nobaseline", vis="And(%s, And(Not(%s), Not(%s)))" % (HAS_WK, HAS_B, TABC("tot")))
 content += tb(CH_X, NET_Y + NET_H + 6, 400, 20, "sbh_x_left", 13, vis=HAS_WK)
 content += tb(CH_X + CHART_W - 400, NET_Y + NET_H + 6, 400, 20, "sbh_x_right", 13, "right|nobaseline", vis=HAS_WK)
-def lineswatch(x, y, color):
-    return ["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { 18 2 }", "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = %s" % color, "}"]
-content += lineswatch(CH_X, 480, GOLD) + tb(CH_X + 26, 470, 170, 20, "sbh_leg_rev", 12)
-content += lineswatch(CH_X + 220, 480, RED) + tb(CH_X + 246, 470, 170, 20, "sbh_leg_cost", 12)
-content += swatch(CH_X + 440, 475, GREEN) + tb(CH_X + 456, 470, 110, 20, "sbh_leg_up", 12)
-content += swatch(CH_X + 590, 475, RED_NET) + tb(CH_X + 606, 470, 110, 20, "sbh_leg_down", 12)
-content += tb(CH_X, 498, 690, 20, "sbh_note", 12)     # v0.4.7: 580 was too narrow for the sentence; the build stamp text starts near x = 800
-content += tb(CH_X + CHART_W - 200, 498, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
+def lineswatch(x, y, color, vis=None):
+    return (["icon = {", "\tposition = { %d %d }" % (x, y), "\tsize = { 18 2 }", "\ttexture = \"%s\"" % WHITE_TEX, "\tcolor = %s" % color]
+            + (["\tvisible = \"[%s]\"" % vis] if vis else []) + ["}"])
+def swatchv(x, y, color, vis):
+    return swatch(x, y, color)[:-1] + ["\tvisible = \"[%s]\"" % vis, "}"]
+LEG_Y = 470 + DY
+vt = TABC("tot")
+content += lineswatch(CH_X, LEG_Y + 10, GOLD, vt) + tb(CH_X + 26, LEG_Y, 170, 20, "sbh_leg_rev", 12, vis=vt)
+content += lineswatch(CH_X + 220, LEG_Y + 10, RED, vt) + tb(CH_X + 246, LEG_Y, 170, 20, "sbh_leg_cost", 12, vis=vt)
+content += swatchv(CH_X + 440, LEG_Y + 5, GREEN, vt) + tb(CH_X + 456, LEG_Y, 110, 20, "sbh_leg_up", 12, vis=vt)
+content += swatchv(CH_X + 590, LEG_Y + 5, RED_NET, vt) + tb(CH_X + 606, LEG_Y, 110, 20, "sbh_leg_down", 12, vis=vt)
+# Earned / Spent legends fill the strip under the chart (4 per row, bottom group first like the stack)
+for t, groups, gk in (("rev", REV_G, "rgry"), ("exp", EXP_G, "cgry")):
+    vis = TABC(t)
+    entries = [(g[0], g[2]) for g in groups] + [(gk, GREY)]
+    for j, (key, color) in enumerate(entries):
+        x = CH_X + (j % 4) * 200
+        y = NET_Y + 4 + (j // 4) * 24
+        content += swatchv(x, y + 5, color, vis) + tb(x + 16, y, 182, 20, "sbh_leg_%s" % key, 12, vis=vis)
+for t, entries in (("pool", [(g[0], g[2]) for g in POOL_G]), ("abr", [("rabr", GREEN_LINE), ("cabr", RED), ("anet_up", GREEN), ("anet_dn", RED_NET)])):
+    vis = TABC(t)
+    for j, (key, color) in enumerate(entries):
+        content += swatchv(CH_X + j * 200, LEG_Y + 5, color, vis) + tb(CH_X + j * 200 + 16, LEG_Y, 182, 20, "sbh_leg_%s" % key, 12, vis=vis)
+content += tb(CH_X, 498 + DY, 690, 20, "sbh_note_sel", 12)     # v0.4.7: 580 was too narrow for the sentence; the build stamp text starts near x = 800
+content += tb(CH_X + CHART_W - 200, 498 + DY, 200, 20, "Build %s" % BUILD, 11, "right|nobaseline", raw=True)
 
 window = ["default_popup = {",
           "\tname = \"sbh_window\"",
@@ -842,7 +1259,7 @@ window = ["default_popup = {",
           "\tlayer = popups",
           "\tallow_outside = yes",
           "\tmax_update_rate = 10",
-          "\tsize = { 1000 560 }",
+          "\tsize = { 1000 %d }" % (560 + DY),
           "",
           "\tblockoverride \"window_header_name\" { text = \"sbh_title\" }",
           "\tblockoverride \"header_close_button_visibility\" { visible = yes }",
@@ -854,7 +1271,6 @@ window = ["default_popup = {",
           "\t\t\tsize = { 100% 100% }"]
 window += indent(content, 3)
 window += ["\t\t}", "\t}", "}"]
-files["gui/sbh_textformat.gui"] = textformat_file()
 files["gui/sbh_window.gui"] = "\n".join(window) + "\n"
 
 # ---------------- launcher (copy of the Statistics launcher structure, vanilla textures) ----------------
@@ -862,6 +1278,12 @@ boot_sel = "[DataModelRepeatedItem(Select_int32(Not(GetPlayer.MakeScope.Var('sbh
 boot_call = "[GetScriptedGui('sbh_boot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
 poolfix_sel = "[DataModelRepeatedItem(Select_int32(GetPlayer.MakeScope.Var('sbh_p_fi').IsSet, '(int32)1', '(int32)0'))]"
 poolfix_call = "[GetScriptedGui('sbh_poolfix').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+# v0.5.0 weekly reader: shown once each time the week counter moves past the last sample (sbh_b_wk), reads the budget panel's
+# numbers and hands them to sbh_take, which sets sbh_b_wk = sbh_wk (so the item disappears until the next week)
+take_sel = ("[DataModelRepeatedItem(Select_int32(And(GetPlayer.MakeScope.Var('sbh_wk').IsSet, Or(Not(GetPlayer.MakeScope.Var('sbh_b_wk').IsSet), "
+            "Not(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('sbh_b_wk').GetValue, GetPlayer.MakeScope.Var('sbh_wk').GetValue)))), '(int32)1', '(int32)0'))]")
+take_call = ("[GetScriptedGui('sbh_take').Execute(GuiScope.SetRoot(GetPlayer.MakeScope)"
+             + "".join(".AddScope('sbh_v_%s', MakeScopeValue(GetPlayer.%s))" % (n, g) for n, g in GSCOPES) + ".End)]")
 DEV_WORKERS = ""
 if DEV:
     for _x in DEV_ASK:
@@ -969,8 +1391,24 @@ files["gui/sbh_button.gui"] = """window = {
 			}
 		}
 	}
+
+	# ---- v0.5.0 weekly reader (invisible, once per week): passes the budget panel's lines to sbh_take ----
+	flowcontainer = {
+		datamodel = "%(take_sel)s"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_take_a
+					trigger_on_create = yes
+					on_start = "%(take_call)s"
+				}
+			}
+		}
+	}
 %(dev_workers)s}
-""" % dict(dev_workers=DEV_WORKERS, white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call, poolfix_sel=poolfix_sel, poolfix_call=poolfix_call)
+""" % dict(dev_workers=DEV_WORKERS, take_sel=take_sel, take_call=take_call, white=WHITE_TEX, teal=TEAL, boot_sel=boot_sel, boot_call=boot_call, poolfix_sel=poolfix_sel, poolfix_call=poolfix_call)
 
 # ---------------- journal widget ----------------
 je = ["flowcontainer = {",
@@ -1082,6 +1520,53 @@ for i in range(NSLOT):
     n = NSLOT - 1 - i
     head = "This week" if n == 0 else ("1 week ago" if n == 1 else "%d weeks ago" % n)
     LOC["sbh_tr_%d" % i] = head + tail(rr, rc)
+    # v0.5.0 breakdown tooltips: one per tab, view and column
+    for view, hd, tr, tc in (("a", "%s · %s" % (yexpr(A("y", i)), span), ar, ac), ("r", head, rr, rc)):
+        bv = lambda key: PV(B(view, key, i))
+        def line_(label, color, key):
+            return "\\n#%s %s#! %s" % (color_format(color), label, money(bv(key)))
+        for t, groups, gk, tot in (("rev", REV_G, "rgry", tr), ("exp", EXP_G, "cgry", tc)):
+            LOC["sbh_b%s_%s_%d" % (t, view, i)] = (hd + "".join(line_(g[1], g[2], g[0]) for g in reversed(groups))
+                                                   + line_("Not broken down", GREY, gk) + "\\n#BOLD Total %s#!" % money(tot))
+        LOC["sbh_bpool_%s_%d" % (view, i)] = hd + "".join(line_(g[1], g[2], g[0]) for g in POOL_G)
+        LOC["sbh_babr_%s_%d" % (view, i)] = (hd + line_("Received", GREEN_LINE, "rabr") + line_("Paid", RED, "cabr")
+                                             + "\\nNet %s" % money("Subtract_CFixedPoint(%s, %s)" % (bv("rabr"), bv("cabr"))))
+
+YVARS.append("sbh_b_y0")
+for var in ("sbh_b_y0",):
+    y = PV(var)
+    LOC["sbh_y18_" + var] = "18[Subtract_CFixedPoint(%s, '(CFixedPoint)1800')|0]" % y
+    LOC["sbh_y190_" + var] = "190[Subtract_CFixedPoint(%s, '(CFixedPoint)1900')|0]" % y
+    LOC["sbh_y19_" + var] = "19[Subtract_CFixedPoint(%s, '(CFixedPoint)1900')|0]" % y
+VIEWSUB = "[SelectLocalization(%s, 'sbh_sub_rec', 'sbh_sub_all')]" % REC
+LOC.update({
+    "sbh_tab_tot": "Totals",
+    "sbh_tab_rev": "Earned from",
+    "sbh_tab_exp": "Spent on",
+    "sbh_tab_pool": "Investment Pool",
+    "sbh_tab_abr": "Other countries",
+    "sbh_bsub_rev": "Revenue by source · " + VIEWSUB,
+    "sbh_bsub_exp": "Cost by purpose · " + VIEWSUB,
+    "sbh_bsub_pool": "Investment Pool · " + VIEWSUB,
+    "sbh_bsub_abr": "Money with other countries · " + VIEWSUB,
+    "sbh_bsince": "Breakdown recorded since %s" % yexpr("sbh_b_y0"),
+    "sbh_bempty": "The breakdown starts with the next week…",
+    "sbh_bal_label": "Balance",
+    "sbh_leg_rgry": "Not broken down",
+    "sbh_leg_cgry": "Not broken down",
+    "sbh_leg_rabr": "Received from other countries",
+    "sbh_leg_cabr": "Paid to other countries",
+    "sbh_leg_anet_up": "Received more",
+    "sbh_leg_anet_dn": "Paid more",
+    "sbh_note_sel": "[SelectLocalization(%s, 'sbh_note_b', SelectLocalization(%s, 'sbh_note_p', SelectLocalization(%s, 'sbh_note_x', 'sbh_note')))]" % (
+        TAB_IN("rev", "exp"), TABC("pool"), TABC("abr")),
+    "sbh_note_b": "Grey = money not broken down (before this was installed, or weeks missed). Per week, no Investment Pool money.",
+    "sbh_note_p": "The other tabs leave Investment Pool money out; it is all here. Per week; balance = average over the column.",
+    "sbh_note_x": "Subject payments, tribute and money-transfer treaties, per week. Also part of Earned from and Spent on.",
+})
+for key, label, *_ in SAMPLED:
+    LOC["sbh_leg_" + key] = label
+LOC["sbh_leg_pbal"] = "Pool balance (strip below)"
 
 def loc_text():
     out = ["l_english:"]
@@ -1089,6 +1574,7 @@ def loc_text():
         out.append(' %s:0 "%s"' % (k, v.replace('"', '\\"')))
     return "\n".join(out) + "\n"
 files["localization/english/sbh_l_english.yml"] = loc_text()
+files["gui/sbh_textformat.gui"] = textformat_file()      # after the loc: the tooltips register their colours too
 
 # ---------------- writer ----------------
 def write_file(root, rel, text):

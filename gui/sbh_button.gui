@@ -84,4 +84,20 @@
 			}
 		}
 	}
+
+	# ---- v0.5.0 weekly reader (invisible, once per week): passes the budget panel's lines to sbh_take ----
+	flowcontainer = {
+		datamodel = "[DataModelRepeatedItem(Select_int32(And(GetPlayer.MakeScope.Var('sbh_wk').IsSet, Or(Not(GetPlayer.MakeScope.Var('sbh_b_wk').IsSet), Not(EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('sbh_b_wk').GetValue, GetPlayer.MakeScope.Var('sbh_wk').GetValue)))), '(int32)1', '(int32)0'))]"
+		item = {
+			widget = {
+				size = { 1 1 }
+				alpha = 0
+				state = {
+					name = sbh_take_a
+					trigger_on_create = yes
+					on_start = "[GetScriptedGui('sbh_take').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('sbh_v_inc', MakeScopeValue(GetPlayer.GetIncomeTaxIncome)).AddScope('sbh_v_poll', MakeScopeValue(GetPlayer.GetPollTaxIncome)).AddScope('sbh_v_cons', MakeScopeValue(GetPlayer.PredictConsumptionTaxes)).AddScope('sbh_v_divt', MakeScopeValue(GetPlayer.PredictDividendsTaxes)).AddScope('sbh_v_tar', MakeScopeValue(GetPlayer.PredictTariffs)).AddScope('sbh_v_mint', MakeScopeValue(GetPlayer.PredictMinting)).AddScope('sbh_v_shr', MakeScopeValue(GetPlayer.PredictGovernmentShareDividends)).AddScope('sbh_v_pacti', MakeScopeValue(GetPlayer.PredictDiplomaticPactsIncome)).AddScope('sbh_v_treai', MakeScopeValue(GetPlayer.PredictTreatyIncome)).AddScope('sbh_v_addi', MakeScopeValue(GetPlayer.GetModifier.GetValueFor('country_tax_income_add'))).AddScope('sbh_v_poolx', MakeScopeValue(GetPlayer.GetInvestmentIncome)).AddScope('sbh_v_cgoods', MakeScopeValue(GetPlayer.GetConstructionGoodsExpenses)).AddScope('sbh_v_gwag', MakeScopeValue(GetPlayer.PredictGovernmentWagesExpenses)).AddScope('sbh_v_gslv', MakeScopeValue(GetPlayer.GetGovernmentSlavesExpenses)).AddScope('sbh_v_ggood', MakeScopeValue(GetPlayer.GetGovernmentGoodsExpenses)).AddScope('sbh_v_mwag', MakeScopeValue(GetPlayer.PredictMilitaryWagesExpenses)).AddScope('sbh_v_mgood', MakeScopeValue(GetPlayer.GetMilitaryGoodsExpenses)).AddScope('sbh_v_mslv', MakeScopeValue(GetPlayer.GetMilitarySlavesExpenses)).AddScope('sbh_v_sscon', MakeScopeValue(GetPlayer.GetSupplyShipConstructionGoodsExpenses)).AddScope('sbh_v_ssmnt', MakeScopeValue(GetPlayer.GetSupplyShipMaintenanceExpenses)).AddScope('sbh_v_msmnt', MakeScopeValue(GetPlayer.GetMilitaryShipMaintenanceExpenses)).AddScope('sbh_v_port', MakeScopeValue(GetPlayer.GetPortConnectionExpenses)).AddScope('sbh_v_welf', MakeScopeValue(GetPlayer.GetWelfarePaymentsExpenses)).AddScope('sbh_v_subs', MakeScopeValue(GetPlayer.GetSubsidiesExpenses)).AddScope('sbh_v_subv', MakeScopeValue(GetPlayer.GetSubventionsExpenses)).AddScope('sbh_v_pacte', MakeScopeValue(GetPlayer.PredictDiplomaticPactsExpenses)).AddScope('sbh_v_treae', MakeScopeValue(GetPlayer.PredictTreatyExpenses)).AddScope('sbh_v_intr', MakeScopeValue(GetPlayer.GetInterestPayment)).AddScope('sbh_v_adde', MakeScopeValue(GetPlayer.GetModifier.GetValueFor('country_expenses_add'))).AddScope('sbh_v_pool', MakeScopeValue(GetPlayer.GetInvestmentPool)).End)]"
+				}
+			}
+		}
+	}
 }

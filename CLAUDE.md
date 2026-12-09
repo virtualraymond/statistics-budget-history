@@ -31,8 +31,8 @@ is deleted and written again (or a brand-new file) is missed until the game rest
 - Effects `sbh_fx01` .. `sbh_fx10` (empty bodies).
 - Triggers `sbh_trx01` .. `sbh_trx05` (`always = no`).
 - Used effect names: sbh_init, sbh_recent, sbh_open, sbh_merge, sbh_close, sbh_stats, sbh_step, sbh_week (all builds); sbh_fake_run, sbh_reset_all (main only).
-- Scripted GUIs: sbh_boot, sbh_poolfix (all builds); sbh_dev_fake600, sbh_dev_reset, sbh_dev_ask_fake, sbh_dev_ask_reset, sbh_dev_unask_fake, sbh_dev_unask_reset (main only).
-- Variables outside sbh_init: sbh_booted, sbh_pool_drop (set by sbh_poolfix), old probes sbh_p_fi/fe/g/n/o (removed by sbh_poolfix), sbh_ask_fake / sbh_ask_reset (first click of a TEST ONLY button, main only).
+- Scripted GUIs: sbh_boot, sbh_poolfix, sbh_take (v0.5.0 weekly breakdown reader) (all builds); sbh_dev_fake600, sbh_dev_reset, sbh_dev_ask_fake, sbh_dev_ask_reset, sbh_dev_unask_fake, sbh_dev_unask_reset (main only).
+- Variables outside sbh_init: sbh_booted, sbh_pool_drop (set by sbh_poolfix), old probes sbh_p_fi/fe/g/n/o (removed by sbh_poolfix), sbh_ask_fake / sbh_ask_reset (first click of a TEST ONLY button, main only); v0.5.0 breakdown: sbh_b* (all set by sbh_take: slots sbh_b[ar]_<key>_<i>, sums sbh_bs_*, sample sbh_bi_*, state sbh_b_wk/w/w2/n/k/g/g2/t/dv/mg/tg/y0/sumr/sumc, scales sbh_b[ar]_{pmx,pnm,ppm,bmx,bnm,bpm,xmx,xnm,xpm,ynx,ynn,ypm}). GUI tab state: GetVariableSystem 'sbh_tab'.
 
 ## TEST ONLY buttons (since v0.4.7)
 The two dev buttons (fake 600 weeks, erase history) are NOT drawn unless the generator runs with `--dev` (then check with `check.py --dev`).

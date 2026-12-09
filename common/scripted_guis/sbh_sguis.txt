@@ -5799,7 +5799,7 @@ sbh_take = {
 					debug_log = "sbh TAKE negative roth=[THIS.GetCountry.MakeScope.Var('sbh_bi_roth').GetValue|2]"
 					set_variable = { name = sbh_bi_roth value = 0 }
 				}
-				set_variable = { name = sbh_bi_ccon value = { value = scope:sbh_v_cgoods subtract = scope:sbh_v_poolx } }
+				set_variable = { name = sbh_bi_ccon value = { value = scope:sbh_v_cgoods subtract = total_expenses add = fixed_expenses } }
 				if = {
 					limit = { var:sbh_bi_ccon < 0 }
 					debug_log = "sbh TAKE negative ccon=[THIS.GetCountry.MakeScope.Var('sbh_bi_ccon').GetValue|2]"
@@ -38096,6 +38096,11 @@ sbh_take = {
 				set_variable = { name = sbh_b_sumc value = { value = 0 add = var:sbh_bi_ccon add = var:sbh_bi_cgw add = var:sbh_bi_cgg add = var:sbh_bi_carm add = var:sbh_bi_cwel add = var:sbh_bi_csub add = var:sbh_bi_cabr add = var:sbh_bi_cint add = var:sbh_bi_coth } }
 				debug_log = "sbh TAKE d=[TimeKeeper.GetCurrentDate.GetString] wk=[THIS.GetCountry.MakeScope.Var('sbh_wk').GetValue|0] gap=[THIS.GetCountry.MakeScope.Var('sbh_b_g').GetValue|0] t=[THIS.GetCountry.MakeScope.Var('sbh_b_t').GetValue|0] dv=[THIS.GetCountry.MakeScope.Var('sbh_b_dv').GetValue|0] mg=[THIS.GetCountry.MakeScope.Var('sbh_b_mg').GetValue|0] n=[THIS.GetCountry.MakeScope.Var('sbh_a_n').GetValue|0] k=[THIS.GetCountry.MakeScope.Var('sbh_a_k').GetValue|0] w=[THIS.GetCountry.MakeScope.Var('sbh_a_w').GetValue|0] R=[THIS.GetCountry.MakeScope.Var('sbh_in_r').GetValue|2] sumR=[THIS.GetCountry.MakeScope.Var('sbh_b_sumr').GetValue|2] C=[THIS.GetCountry.MakeScope.Var('sbh_in_c').GetValue|2] sumC=[THIS.GetCountry.MakeScope.Var('sbh_b_sumc').GetValue|2] greyR=[THIS.GetCountry.MakeScope.Var('sbh_br_rgry_103').GetValue|2] greyC=[THIS.GetCountry.MakeScope.Var('sbh_br_cgry_103').GetValue|2]"
 				debug_log = "sbh TAKEV d=[TimeKeeper.GetCurrentDate.GetString] rtax=[THIS.GetCountry.MakeScope.Var('sbh_bi_rtax').GetValue|2] rcon=[THIS.GetCountry.MakeScope.Var('sbh_bi_rcon').GetValue|2] rdiv=[THIS.GetCountry.MakeScope.Var('sbh_bi_rdiv').GetValue|2] rtar=[THIS.GetCountry.MakeScope.Var('sbh_bi_rtar').GetValue|2] rmin=[THIS.GetCountry.MakeScope.Var('sbh_bi_rmin').GetValue|2] rshr=[THIS.GetCountry.MakeScope.Var('sbh_bi_rshr').GetValue|2] rabr=[THIS.GetCountry.MakeScope.Var('sbh_bi_rabr').GetValue|2] roth=[THIS.GetCountry.MakeScope.Var('sbh_bi_roth').GetValue|2] ccon=[THIS.GetCountry.MakeScope.Var('sbh_bi_ccon').GetValue|2] cgw=[THIS.GetCountry.MakeScope.Var('sbh_bi_cgw').GetValue|2] cgg=[THIS.GetCountry.MakeScope.Var('sbh_bi_cgg').GetValue|2] carm=[THIS.GetCountry.MakeScope.Var('sbh_bi_carm').GetValue|2] cwel=[THIS.GetCountry.MakeScope.Var('sbh_bi_cwel').GetValue|2] csub=[THIS.GetCountry.MakeScope.Var('sbh_bi_csub').GetValue|2] cabr=[THIS.GetCountry.MakeScope.Var('sbh_bi_cabr').GetValue|2] cint=[THIS.GetCountry.MakeScope.Var('sbh_bi_cint').GetValue|2] coth=[THIS.GetCountry.MakeScope.Var('sbh_bi_coth').GetValue|2] pin=[THIS.GetCountry.MakeScope.Var('sbh_bi_pin').GetValue|2] pout=[THIS.GetCountry.MakeScope.Var('sbh_bi_pout').GetValue|2] pbal=[THIS.GetCountry.MakeScope.Var('sbh_bi_pbal').GetValue|2]"
+				set_variable = { name = sbh_b_xe value = { value = total_expenses subtract = fixed_expenses } }
+				set_variable = { name = sbh_b_xi value = { value = total_income subtract = fixed_income } }
+				set_variable = { name = sbh_b_xc value = scope:sbh_v_cgoods }
+				set_variable = { name = sbh_b_xp value = scope:sbh_v_poolx }
+				debug_log = "sbh TAKER d=[TimeKeeper.GetCurrentDate.GetString] cgoods=[THIS.GetCountry.MakeScope.Var('sbh_b_xc').GetValue|2] poolx=[THIS.GetCountry.MakeScope.Var('sbh_b_xp').GetValue|2] total-fixed_exp=[THIS.GetCountry.MakeScope.Var('sbh_b_xe').GetValue|2] total-fixed_inc=[THIS.GetCountry.MakeScope.Var('sbh_b_xi').GetValue|2]"
 			}
 		}
 	}

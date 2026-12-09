@@ -323,7 +323,7 @@
  sbh_sp_5:0 "                                "
  sbh_sp_6:0 "                                                                "
  je_sbh_history:0 "Budget history"
- je_sbh_history_reason:0 "Keeps a weekly record of what your government earns and spends, for the whole game. Build v0.5.0 17:04."
+ je_sbh_history_reason:0 "Keeps a weekly record of what your government earns and spends, for the whole game. Build v0.5.0 17:05."
  sbh_je_text:0 "Every week this writes down how much money your government earned and how much it spent. Open the history to see the ups and downs over the years."
  sbh_je_open:0 "Open budget history"
  sbh_title:0 "Budget history"

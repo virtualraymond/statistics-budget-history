@@ -12,7 +12,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
 """
 import os, sys, json
 
-BUILD = "v0.5.0 17:04"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.5.0 17:05"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -557,7 +557,9 @@ REV_G = [
     ("rabr", "From other countries", "{ 0.37 0.75 0.54 1 }", SV("pacti", "treai")),
     ("roth", "Other income", "{ 0.79 0.76 0.69 1 }", SV("addi"))]
 EXP_G = [
-    ("ccon", "Construction (no pool money)", "{ 0.85 0.41 0.25 1 }", SV("cgoods", minus=("poolx",))),
+    ("ccon", "Construction (no pool money)", "{ 0.85 0.41 0.25 1 }", "value = scope:sbh_v_cgoods subtract = total_expenses add = fixed_expenses"),
+    # v0.5.0 17:20: the pool part is total_expenses - fixed_expenses (as in the Totals chart, verified v0.3.3); GetInvestmentIncome
+    # did not match it in game (1877: construction goods 115.6K all left out of fixed_expenses)
     ("cgw", "Government wages", "{ 0.88 0.63 0.35 1 }", SV("gwag", "gslv")),
     ("cgg", "Government goods", "{ 0.79 0.55 0.42 1 }", SV("ggood")),
     ("carm", "Army and navy", "{ 0.62 0.29 0.23 1 }", SV("mwag", "mgood", "mslv", "sscon", "ssmnt", "msmnt", "port")),
@@ -786,6 +788,12 @@ def sg_take():
         V("sbh_in_r", "|2"), V("sbh_b_sumr", "|2"), V("sbh_in_c", "|2"), V("sbh_b_sumc", "|2"),
         V(B("r", "rgry", NSLOT - 1), "|2"), V(B("r", "cgry", NSLOT - 1), "|2")))
     w.l('debug_log = "sbh TAKEV d=%s %s"' % (D, " ".join("%s=%s" % (k, V("sbh_bi_" + k, "|2")) for k, *_ in SAMPLED)))
+    w.l("set_variable = { name = sbh_b_xe value = { value = total_expenses subtract = fixed_expenses } }")
+    w.l("set_variable = { name = sbh_b_xi value = { value = total_income subtract = fixed_income } }")
+    w.l("set_variable = { name = sbh_b_xc value = scope:sbh_v_cgoods }")
+    w.l("set_variable = { name = sbh_b_xp value = scope:sbh_v_poolx }")
+    w.l('debug_log = "sbh TAKER d=%s cgoods=%s poolx=%s total-fixed_exp=%s total-fixed_inc=%s"' % (
+        D, V("sbh_b_xc", "|2"), V("sbh_b_xp", "|2"), V("sbh_b_xe", "|2"), V("sbh_b_xi", "|2")))
     w.c()
     w.c()
     w.c()
@@ -1402,6 +1410,7 @@ files["gui/sbh_button.gui"] = """window = {
 				state = {
 					name = sbh_take_a
 					trigger_on_create = yes
+					alpha = 0
 					on_start = "%(take_call)s"
 				}
 			}

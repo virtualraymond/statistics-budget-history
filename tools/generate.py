@@ -12,7 +12,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
 """
 import os, sys, json
 
-BUILD = "v0.5.0 17:05"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.5.1 18:04"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -898,7 +898,18 @@ def textformat_file():
     L.append("}")
     return "\n".join(L) + "\n"
 
-def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None):
+# v0.5.1: in game the Earned-from spacers (alpha 0 pieces) kept the height they had at an older scale while the coloured
+# pieces resized (every pre-1877 grey band was right in height but lifted by exactly 1.6x its value = the 500K -> 800K scale
+# change). The breakdown tabs therefore draw their spacers as coloured pieces with a transparent background, and their token also
+# says whether the piece's tab is showing, so a tab switch re-lays its pieces out even while the game is paused.
+SPACER_BG = "{ 0 0 0 0 }"
+SPACER_TXT = "{ 0.13 0.14 0.15 1 }"       # text colour of the 1 px token inside a spacer: about the window background
+def token():
+    if CUR_TAB == "tot":
+        return RELAYOUT_TOKEN
+    return RELAYOUT_TOKEN + "[Select_CString(%s, 't', 'f')]" % TABC(CUR_TAB)
+
+def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None, spacer=False):
     """empty textbox used as spacer / line segment / fill. Width = w (fixed) or bound by min/max_width = wexpr (a fixed-point
     expression), height likewise (size gives the unbound limit). Sized pieces carry RELAYOUT_TOKEN as hidden text."""
     dynamic = bool(wexpr or hexpr)
@@ -908,11 +919,14 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
         L.append("	max_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
     if hexpr:
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
-    if dynamic and color:
+    if spacer:
+        L += ["	raw_text = \"#%s %s#!\"" % (color_format(SPACER_TXT), token()), "	fontsize = 1"]
+        L.append("	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, SPACER_BG))
+    elif dynamic and color:
         # a coloured piece keeps its own background (v0.4.1 wrapped it in a flowcontainer, which did not follow its child's new size)
-        L += ["	raw_text = \"#%s %s#!\"" % (color_format(color), RELAYOUT_TOKEN), "	fontsize = 1"]
+        L += ["	raw_text = \"#%s %s#!\"" % (color_format(color), token()), "	fontsize = 1"]
     elif dynamic:
-        L += ["	raw_text = \"%s\"" % RELAYOUT_TOKEN, "	alpha = 0"]
+        L += ["	raw_text = \"%s\"" % token(), "	alpha = 0"]
     else:
         L.append("	raw_text = \"\"")
     if color:
@@ -1140,10 +1154,11 @@ def stack_layer(groups, which, grey_key):
     items = []
     for i in range(NSLOT):
         tot = vals(i)[which]
-        parts = [piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cfx(PLOT_H), lvl(tot))))]
+        parts = [piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cfx(PLOT_H), lvl(tot))), spacer=True)]
         alpha = open_alpha(i) if VIEW == "a" else None
         for key, color in [(grey_key, GREY)] + [(g[0], g[2]) for g in reversed(groups)]:
-            parts.append(piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(lvl(BV(key, i))), color=color, alpha=alpha))
+            parts.append(piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(lvl(BV(key, i))), color=color, alpha=alpha,
+                               vis="GreaterThan_CFixedPoint(%s, %s)" % (BV(key, i), cfx(0))))
         items.append(vstack(parts, vis=vis_col(i)))
     return hlayer(items)
 
@@ -1166,7 +1181,7 @@ def pair_layer(k1, c1, k2, c2, ppm_var):
         cols = []
         for key, color in ((k1, c1), (k2, c2)):
             h = clamp(raw_h(BV(key, i), ppm), PLOT_H)
-            cols.append(vstack([piece(CW_MAX, PLOT_H, wexpr=half, hexpr=flr(sub(cfx(PLOT_H), h))),
+            cols.append(vstack([piece(CW_MAX, PLOT_H, wexpr=half, hexpr=flr(sub(cfx(PLOT_H), h)), spacer=True),
                                 piece(CW_MAX, PLOT_H, wexpr=half, hexpr=flr(h), color=color,
                                       alpha=open_alpha(i) if VIEW == "a" else None)]))
         items.append(hstack(cols, vis=vis_col(i)))
@@ -1177,7 +1192,7 @@ def bal_layer(key, color):
     ppm = SEL("sbh_ba_bpm", "sbh_br_bpm")
     for i in range(NSLOT):
         h = clamp(raw_h(BV(key, i), ppm), NET_H)
-        items.append(vstack([piece(CW_MAX, NET_H, wexpr=COLW(), hexpr=flr(sub(cfx(NET_H), h))),
+        items.append(vstack([piece(CW_MAX, NET_H, wexpr=COLW(), hexpr=flr(sub(cfx(NET_H), h)), spacer=True),
                              piece(CW_MAX, NET_H, wexpr=COLW(), hexpr=flr(h), color=color,
                                    alpha=open_alpha(i) if VIEW == "a" else None)], vis=vis_col(i)))
     return hlayer(items, NET_Y - CH_Y)
@@ -1190,7 +1205,7 @@ def abr_net_layer():
         r, c = BV("rabr", i), BV("cabr", i)
         up = clamp(raw_h(sub(r, c), npm), half)
         down = clamp(raw_h(sub(c, r), npm), half)
-        items.append(vstack([piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(sub(cfx(half), up))),
+        items.append(vstack([piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(sub(cfx(half), up)), spacer=True),
                              piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(up), color=GREEN,
                                    vis="GreaterThan_CFixedPoint(%s, %s)" % (sub(r, c), cfx(0))),
                              piece(CW_MAX, half, wexpr=COLW(), hexpr=flr(down), color=RED_NET,

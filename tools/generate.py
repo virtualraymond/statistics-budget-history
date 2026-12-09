@@ -12,7 +12,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
 """
 import os, sys, json
 
-BUILD = "v0.5.1 18:04"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.5.2 18:22"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -542,7 +542,10 @@ GSCOPES = [
     ("ssmnt", "GetSupplyShipMaintenanceExpenses"), ("msmnt", "GetMilitaryShipMaintenanceExpenses"), ("port", "GetPortConnectionExpenses"),
     ("welf", "GetWelfarePaymentsExpenses"), ("subs", "GetSubsidiesExpenses"), ("subv", "GetSubventionsExpenses"),
     ("pacte", "PredictDiplomaticPactsExpenses"), ("treae", "PredictTreatyExpenses"), ("intr", "GetInterestPayment"),
-    ("adde", "GetModifier.GetValueFor('country_expenses_add')"), ("pool", "GetInvestmentPool")]
+    ("adde", "GetModifier.GetValueFor('country_expenses_add')"), ("pool", "GetInvestmentPool"),
+    # v0.5.2: lines his money tooltip shows that v0.5.0 missed (full list = every $TAB$ budget line in game/localization/english)
+    ("toll", "PredictTolls"), ("mfee", "GetMarketFeesIncome"), ("pbi", "GetPowerBlocIncomeRaw"), ("pira", "GetPiracyIncome"),
+    ("shrl", "PredictGovernmentShareLosses"), ("pbe", "GetPowerBlocExpenseRaw"), ("mscon", "GetMilitaryShipConstructionGoodsExpenses")]
 # groups: key, label, colour, value (script value body using scope:sbh_v_<name>)
 def SV(*names, minus=()):
     s = "value = scope:sbh_v_%s" % names[0] + "".join(" add = scope:sbh_v_%s" % n for n in names[1:])
@@ -551,23 +554,23 @@ REV_G = [
     ("rtax", "Taxes on people (income, poll)", "{ 0.85 0.64 0.25 1 }", SV("inc", "poll")),
     ("rcon", "Consumption taxes", "{ 0.69 0.48 0.16 1 }", SV("cons")),
     ("rdiv", "Dividend taxes", "{ 0.91 0.79 0.47 1 }", SV("divt")),
-    ("rtar", "Tariffs", "{ 0.44 0.66 0.63 1 }", SV("tar")),
+    ("rtar", "Tariffs, tolls and network fees", "{ 0.44 0.66 0.63 1 }", SV("tar", "toll", "mfee")),
     ("rmin", "Minting", "{ 0.56 0.70 0.85 1 }", SV("mint")),
     ("rshr", "Government-owned shares", "{ 0.66 0.56 0.79 1 }", SV("shr")),
-    ("rabr", "From other countries", "{ 0.37 0.75 0.54 1 }", SV("pacti", "treai")),
-    ("roth", "Other income", "{ 0.79 0.76 0.69 1 }", SV("addi"))]
+    ("rabr", "From other countries", "{ 0.37 0.75 0.54 1 }", SV("pacti", "treai", "pbi")),
+    ("roth", "Other income", "{ 0.79 0.76 0.69 1 }", SV("addi", "pira"))]
 EXP_G = [
     ("ccon", "Construction (no pool money)", "{ 0.85 0.41 0.25 1 }", "value = scope:sbh_v_cgoods subtract = total_expenses add = fixed_expenses"),
     # v0.5.0 17:20: the pool part is total_expenses - fixed_expenses (as in the Totals chart, verified v0.3.3); GetInvestmentIncome
     # did not match it in game (1877: construction goods 115.6K all left out of fixed_expenses)
     ("cgw", "Government wages", "{ 0.88 0.63 0.35 1 }", SV("gwag", "gslv")),
     ("cgg", "Government goods", "{ 0.79 0.55 0.42 1 }", SV("ggood")),
-    ("carm", "Army and navy", "{ 0.62 0.29 0.23 1 }", SV("mwag", "mgood", "mslv", "sscon", "ssmnt", "msmnt", "port")),
+    ("carm", "Army and navy", "{ 0.62 0.29 0.23 1 }", SV("mwag", "mgood", "mslv", "sscon", "mscon", "ssmnt", "msmnt", "port")),
     ("cwel", "Welfare", "{ 0.50 0.69 0.79 1 }", SV("welf")),
     ("csub", "Subsidies and subventions", "{ 0.71 0.63 0.29 1 }", SV("subs", "subv")),
-    ("cabr", "To other countries", "{ 0.37 0.75 0.54 1 }", SV("pacte", "treae")),
+    ("cabr", "To other countries", "{ 0.37 0.75 0.54 1 }", SV("pacte", "treae", "pbe")),
     ("cint", "Interest", "{ 0.63 0.44 0.69 1 }", SV("intr")),
-    ("coth", "Other costs", "{ 0.79 0.76 0.69 1 }", SV("adde"))]
+    ("coth", "Other costs", "{ 0.79 0.76 0.69 1 }", SV("adde", "shrl"))]
 GREY = "{ 0.36 0.39 0.40 1 }"
 POOL_G = [("pin", "Into the pool", "{ 0.85 0.64 0.25 1 }", "value = investment_pool_gross_income"),
           ("pout", "Spent on private construction", "{ 0.44 0.66 0.63 1 }", "value = investment_pool_gross_income subtract = investment_pool_net_income"),
@@ -1154,9 +1157,15 @@ def stack_layer(groups, which, grey_key):
     items = []
     for i in range(NSLOT):
         tot = vals(i)[which]
-        parts = [piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cfx(PLOT_H), lvl(tot))), spacer=True)]
+        keys = [(grey_key, GREY)] + [(g[0], g[2]) for g in reversed(groups)]
+        # v0.5.2: the spacer is PLOT_H minus the drawn pieces (not minus the column total): when the groups add up to more than
+        # the total (estimated lines vs last week's actual total, a few %) the column still stands on the axis
+        drawn = lvl(BV(keys[0][0], i))
+        for key, _c in keys[1:]:
+            drawn = "Add_CFixedPoint(%s, %s)" % (drawn, lvl(BV(key, i)))
+        parts = [piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(sub(cfx(PLOT_H), drawn)), spacer=True)]
         alpha = open_alpha(i) if VIEW == "a" else None
-        for key, color in [(grey_key, GREY)] + [(g[0], g[2]) for g in reversed(groups)]:
+        for key, color in keys:
             parts.append(piece(CW_MAX, PLOT_H, wexpr=COLW(), hexpr=flr(lvl(BV(key, i))), color=color, alpha=alpha,
                                vis="GreaterThan_CFixedPoint(%s, %s)" % (BV(key, i), cfx(0))))
         items.append(vstack(parts, vis=vis_col(i)))
@@ -1586,7 +1595,7 @@ LOC.update({
         TAB_IN("rev", "exp"), TABC("pool"), TABC("abr")),
     "sbh_note_b": "Grey = money not broken down (before this was installed, or weeks missed). Per week, no Investment Pool money.",
     "sbh_note_p": "The other tabs leave Investment Pool money out; it is all here. Per week; balance = average over the column.",
-    "sbh_note_x": "Subject payments, tribute and money-transfer treaties, per week. Also part of Earned from and Spent on.",
+    "sbh_note_x": "Subject payments, tribute, power bloc money and money-transfer treaties, per week. Also part of Earned from and Spent on.",
 })
 for key, label, *_ in SAMPLED:
     LOC["sbh_leg_" + key] = label

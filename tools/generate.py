@@ -12,7 +12,7 @@ Usage: python tools\\generate.py [--target DIR] [--prod] [--dev]
 """
 import os, sys, json
 
-BUILD = "v0.5.2 18:22"   # edit by hand on every change: "v<version> HH:MM" Pacific time
+BUILD = "v0.5.3 09:30"   # edit by hand on every change: "v<version> HH:MM" Pacific time
 STYLE = "A"   # "A" = thin lines + guide lines + filled net strip; "B" = A plus a 28%-alpha gold fill under the revenue line
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -887,17 +887,23 @@ def _rgb(color):
 
 # Plain pieces hide the token with alpha 0. Coloured pieces cannot (alpha 0 also hides the colour), so they draw it at
 # fontsize 1 in their own colour, clipped to the piece (scissor).
+# v0.5.3: format names are pinned to their colour (order as shipped in v0.5.2), so a hot reload that keeps the old
+# textformatting never swaps colours between pieces; new colours are appended.
+TC_ORDER = ['0.31,0.68,0.43', '0.76,0.28,0.23', '0.88,0.33,0.25', '0.88,0.65,0.23', '0.13,0.14,0.15', '0.36,0.39,0.40', '0.79,0.76,0.69', '0.37,0.75,0.54', '0.66,0.56,0.79', '0.56,0.70,0.85', '0.44,0.66,0.63', '0.91,0.79,0.47', '0.69,0.48,0.16', '0.85,0.64,0.25', '0.63,0.44,0.69', '0.71,0.63,0.29', '0.50,0.69,0.79', '0.62,0.29,0.23', '0.79,0.55,0.42', '0.88,0.63,0.35', '0.85,0.41,0.25', '0.80,0.78,0.70']
 COLOR_FORMATS = {}
 def color_format(color):
     if color not in COLOR_FORMATS:
-        COLOR_FORMATS[color] = "sbh_tc%d" % len(COLOR_FORMATS)
+        rgb = _rgb(color)
+        if rgb not in TC_ORDER:
+            TC_ORDER.append(rgb)
+        COLOR_FORMATS[color] = "sbh_tc%d" % TC_ORDER.index(rgb)
     return COLOR_FORMATS[color]
 
 def textformat_file():
     L = ["# Budget History: text colours matching the chart pieces (generated)", "textformatting = {"]
     L.append('\tformat = {\n\t\tname = sbh_hidden\n\t\tformat = "color:{0.0,0.0,0.0}"\n\t}')   # unused since v0.4.3, kept
-    for color, name in COLOR_FORMATS.items():
-        L.append('\tformat = {\n\t\tname = %s\n\t\tformat = "color:{%s}"\n\t}' % (name, _rgb(color)))
+    for idx, rgb in enumerate(TC_ORDER):
+        L.append('\tformat = {\n\t\tname = sbh_tc%d\n\t\tformat = "color:{%s}"\n\t}' % (idx, rgb))
     L.append("}")
     return "\n".join(L) + "\n"
 
@@ -908,8 +914,7 @@ def textformat_file():
 SPACER_BG = "{ 0 0 0 0 }"
 SPACER_TXT = "{ 0.13 0.14 0.15 1 }"       # text colour of the 1 px token inside a spacer: about the window background
 def token():
-    if CUR_TAB == "tot":
-        return RELAYOUT_TOKEN
+    # v0.5.3: the Totals tab also carries "is my tab showing" (its alpha-0 spacers went stale while another tab was open)
     return RELAYOUT_TOKEN + "[Select_CString(%s, 't', 'f')]" % TABC(CUR_TAB)
 
 def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, tooltip=None, spacer=False):
@@ -922,6 +927,8 @@ def piece(w, h, wexpr=None, hexpr=None, color=None, alpha=None, vis=None, toolti
         L.append("	max_width = \"[FixedPointToFloat(%s)]\"" % wexpr)
     if hexpr:
         L.append("	max_height = \"[FixedPointToFloat(%s)]\"" % hexpr)
+    if dynamic and not color:
+        spacer = True       # v0.5.3: every sized spacer is a transparent coloured piece; alpha-0 ones went stale (seen 11 Dec)
     if spacer:
         L += ["	raw_text = \"#%s %s#!\"" % (color_format(SPACER_TXT), token()), "	fontsize = 1"]
         L.append("	background = { texture = \"%s\" color = %s }" % (WHITE_TEX, SPACER_BG))
